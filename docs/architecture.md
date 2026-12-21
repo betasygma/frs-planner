@@ -36,9 +36,9 @@ docker-compose.yml   PostgreSQL, Mailpit
 `POST /comments` uses `multipart/form-data` (fields `body`, `replyToId`, `files[]`).
 
 ## Current frontend routes
-The frontend exposes registration, email verification, login, Grades (summary and read-only grade list), Study Map, Schedule (search and eligibility toggle), Schemes (create and list), Discussions (list and search), and Admin (publication form). All feature routes require authentication; the Admin route and navigation link are restricted to `ADMIN`.
+The frontend exposes registration, email verification, login, Grades (summary and grade create/edit/delete), Study Map, Schedule (search and eligibility toggle), Schemes (create and list), Discussions (list and search), and Admin (publication form). All feature routes require authentication; the Admin route and navigation link are restricted to `ADMIN`.
 
-The access token is held in memory and restored through `POST /auth/refresh` using the httpOnly refresh cookie. A 401 clears the in-memory session and redirects protected routes to login. Discussion details, grade editing, complete scheme editing, and admin CRUD screens are not currently present.
+The access token is held in memory and restored through `POST /auth/refresh` using the httpOnly refresh cookie. A 401 clears the in-memory session and redirects protected routes to login. Discussion details, complete scheme editing, and admin CRUD screens are not currently present.
 
 ## Environment
 `DATABASE_URL`, `TEST_DATABASE_URL`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `FRONTEND_URL`, `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM`, `UPLOAD_DIR`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`. Commit `.env.example` only.

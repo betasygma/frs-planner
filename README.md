@@ -31,7 +31,7 @@ A course registration (FRS) planner for Informatics students at Institut Teknolo
 | Feature | API | Web interface |
 | --- | --- | --- |
 | Register, verify, log in | Available | Available |
-| Grades, IPS, IPK | Available | View only |
+| Grades, IPS, IPK | Available | Summary and grade CRUD |
 | Study map and eligibility | Available | Available |
 | Schedule search | Available | Partial filters |
 | Schedule schemes | Available | Create and list only |
@@ -136,7 +136,7 @@ Design documents: [overview](docs/project-overview.md), [features](docs/features
 
 ## Limitations
 
-- Grade editing, full schedule filtering, complete scheme editing, discussion details and attachments, and class administration still lack complete web workflows.
+- Full schedule filtering, complete scheme editing, discussion details and attachments, and class administration still lack complete web workflows.
 - Only the S1 Informatics curriculum is supported.
 - The application runs locally and has no production deployment.
 
