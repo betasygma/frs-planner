@@ -3,6 +3,7 @@ import { GradesPage } from "./pages/GradesPage";
 import { StudyMapPage } from "./pages/StudyMapPage";
 import { SchedulePage } from "./pages/SchedulePage";
 import { SchemesPage } from "./pages/SchemesPage";
+import { DiscussionsPage } from "./pages/DiscussionsPage";
 
 export function App() {
   return (
@@ -13,6 +14,7 @@ export function App() {
         <Link to="/academic/study-map">Peta Studi</Link>
         <Link to="/schedule">Jadwal</Link>
         <Link to="/schemes">Skema</Link>
+        <Link to="/discussions">Diskusi</Link>
       </nav>
       <Routes>
         <Route path="/" element={<GradesPage />} />
@@ -20,6 +22,7 @@ export function App() {
         <Route path="/academic/study-map" element={<StudyMapPage />} />
         <Route path="/schedule" element={<SchedulePage />} />
         <Route path="/schemes" element={<SchemesPage />} />
+        <Route path="/discussions" element={<DiscussionsPage />} />
       </Routes>
     </BrowserRouter>
   );

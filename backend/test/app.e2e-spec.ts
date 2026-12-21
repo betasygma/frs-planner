@@ -140,4 +140,9 @@ describe("App", () => {
     await request(app.getHttpServer()).get("/api/offerings").expect(401);
     await request(app.getHttpServer()).get("/api/schemes").expect(401);
   });
+
+  it("rejects discussion access and comment attachment routes without a token", async () => {
+    await request(app.getHttpServer()).get("/api/threads").expect(401);
+    await request(app.getHttpServer()).post("/api/threads/thread-id/comments").expect(401);
+  });
 });
