@@ -1,4 +1,9 @@
 import { AuthService } from "./auth.service";
+import {
+  ConflictException,
+  ForbiddenException,
+  UnauthorizedException,
+} from "@nestjs/common";
 
 describe("AuthService", () => {
   function createService() {
@@ -122,5 +127,61 @@ describe("AuthService", () => {
     expect(logout.message).toBe("Logged out");
     expect(response.clearCookie).toHaveBeenCalled();
     expect(jwt.signAsync).toHaveBeenCalled();
+  });
+
+  it("rejects duplicate registration and invalid verification tokens", async () => {
+    const { prisma, service } = createService();
+    prisma.user.findUnique.mockResolvedValue({ id: "existing" });
+    await expect(service.register({
+      name: "Student",
+      email: "5025241144@student.its.ac.id",
+      password: "Password123",
+      religion: "ISLAM",
+    })).rejects.toBeInstanceOf(ConflictException);
+
+    prisma.authToken.findFirst.mockResolvedValue(null);
+    await expect(service.verify("expired-token")).rejects.toBeInstanceOf(UnauthorizedException);
+  });
+
+  it("rejects wrong credentials and unverified users", async () => {
+    const { prisma, service } = createService();
+    prisma.user.findUnique.mockResolvedValue(null);
+    const response = { cookie: jest.fn(), clearCookie: jest.fn() };
+    await expect(service.login({
+      email: "student@example.com",
+      password: "wrong",
+    }, response as never)).rejects.toBeInstanceOf(UnauthorizedException);
+
+    prisma.user.findUnique.mockResolvedValue({
+      id: "student-1",
+      email: "5025241144@student.its.ac.id",
+      role: "STUDENT",
+      passwordHash: await (jest.requireActual("bcrypt") as typeof import("bcrypt")).hash("Password123", 4),
+      emailVerifiedAt: null,
+    });
+    await expect(service.login({
+      email: "5025241144@student.its.ac.id",
+      password: "Password123",
+    }, response as never)).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it("rejects missing and invalid refresh tokens and handles logout without a token", async () => {
+    const { prisma, service } = createService();
+    const response = { cookie: jest.fn(), clearCookie: jest.fn() };
+    await expect(service.refresh(undefined, response as never)).rejects.toBeInstanceOf(UnauthorizedException);
+
+    prisma.authToken.findFirst.mockResolvedValue(null);
+    await expect(service.refresh("invalid", response as never)).rejects.toBeInstanceOf(UnauthorizedException);
+
+    await expect(service.logout(undefined, response as never)).resolves.toEqual({ message: "Logged out" });
+    expect(prisma.authToken.updateMany).not.toHaveBeenCalled();
+    expect(response.clearCookie).toHaveBeenCalled();
+  });
+
+  it("rejects a missing profile", async () => {
+    const { prisma, service } = createService();
+    prisma.user.findUnique.mockResolvedValue(null);
+
+    await expect(service.me("missing")).rejects.toBeInstanceOf(UnauthorizedException);
   });
 });

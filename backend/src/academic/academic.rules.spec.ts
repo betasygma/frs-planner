@@ -1,7 +1,17 @@
 import { AttemptInput } from "./academic.types";
 import {
+  calculateCurrentSemester,
   calculateSksLimit,
+  calculateWeightedAverage,
+  compareTerm,
+  departmentSks,
+  earnedSks,
   getEligibilityReasons,
+  isFailed,
+  isMastered,
+  isPassed,
+  isWeak,
+  latestAttempts,
   prerequisiteAttempts,
 } from "./academic.rules";
 
@@ -99,5 +109,116 @@ describe("Academic rules", () => {
 
     expect(proposalReasons.map((reason) => reason.code)).toContain("DEPARTMENTAL_SKS_GATE");
     expect(religionReasons.map((reason) => reason.code)).toContain("RELIGION");
+  });
+
+  it("classifies grades and calculates weighted averages", () => {
+    expect(isPassed("C")).toBe(true);
+    expect(isPassed("D")).toBe(false);
+    expect(isMastered("B")).toBe(true);
+    expect(isMastered("BC")).toBe(false);
+    expect(isWeak("BC")).toBe(true);
+    expect(isWeak("B")).toBe(false);
+    expect(isFailed("E")).toBe(true);
+    expect(isFailed("C")).toBe(false);
+    expect(calculateWeightedAverage([])).toBe(0);
+    expect(calculateWeightedAverage([
+      attempt({ grade: "A", courseSks: 3 }),
+      attempt({ grade: "B", courseSks: 1, courseId: "course-2" }),
+    ])).toBe(3.75);
+  });
+
+  it("orders terms and calculates semester transitions", () => {
+    expect(compareTerm(2025, "GASAL", 2025, "GENAP")).toBeLessThan(0);
+    expect(compareTerm(2026, "GASAL", 2025, "GENAP")).toBeGreaterThan(0);
+    expect(calculateCurrentSemester(2024, "GASAL", 2024, "GENAP")).toBe(2);
+    expect(calculateCurrentSemester(2024, "GENAP", 2025, "GASAL")).toBe(2);
+  });
+
+  it("uses the first-two-semester and no-IPS limit defaults", () => {
+    expect(calculateSksLimit(1, 1)).toBe(20);
+    expect(calculateSksLimit(3, null)).toBe(20);
+  });
+
+  it("uses latest attempts for passed and departmental credits", () => {
+    const attempts = [
+      attempt({ courseId: "course-1", grade: "A", year: 2024, courseSks: 4 }),
+      attempt({ courseId: "course-1", grade: "D", year: 2025, courseSks: 4 }),
+      attempt({ courseId: "course-2", grade: "B", year: 2025, courseSks: 3, isDepartmental: false }),
+    ];
+
+    expect(latestAttempts(attempts)).toHaveLength(2);
+    expect(earnedSks(attempts)).toBe(3);
+    expect(departmentSks(attempts)).toBe(0);
+  });
+
+  it("returns eligibility reasons for mastered courses, capstone, and TA gates", () => {
+    const mastered = attempt({ courseId: "mastered", grade: "B" });
+    const reasons = getEligibilityReasons(
+      attempt({ courseId: "mastered" }),
+      [mastered],
+      ["missing-prerequisite"],
+      "ISLAM",
+      2026,
+      "GASAL",
+      5,
+      90,
+      100,
+    );
+    const capstone = getEligibilityReasons(
+      attempt({ courseName: "Proyek Puncak" }),
+      [],
+      [],
+      "ISLAM",
+      2026,
+      "GASAL",
+      5,
+      90,
+      100,
+    );
+    const thesis = getEligibilityReasons(
+      attempt({ courseName: "Tugas Akhir" }),
+      [],
+      [],
+      "ISLAM",
+      2026,
+      "GASAL",
+      8,
+      120,
+      120,
+    );
+
+    expect(reasons.map((reason) => reason.code)).toEqual(
+      expect.arrayContaining(["ALREADY_MASTERED", "PREREQUISITE"]),
+    );
+    expect(capstone.map((reason) => reason.code)).toContain("SEMESTER_GATE");
+    expect(thesis.map((reason) => reason.code)).toContain("PROPOSAL_GATE");
+  });
+
+  it("does not block a matching religion or eligible gate course", () => {
+    const reasons = getEligibilityReasons(
+      attempt({ courseName: "Magang" }),
+      [],
+      [],
+      "ISLAM",
+      2026,
+      "GASAL",
+      6,
+      90,
+      90,
+    );
+    const religionReasons = getEligibilityReasons(
+      attempt({ courseName: "Agama Islam", religion: "ISLAM" }),
+      [],
+      [],
+      "ISLAM",
+      2026,
+      "GASAL",
+      6,
+      90,
+      90,
+    );
+
+    expect(reasons).toEqual([]);
+    expect(religionReasons).toEqual([]);
   });
 });

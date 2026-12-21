@@ -1,4 +1,12 @@
 import { DiscussionService, hasMatchingSignature } from "./discussion.service";
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+  PayloadTooLargeException,
+  UnauthorizedException,
+} from "@nestjs/common";
 
 jest.mock("node:fs/promises", () => ({
   mkdir: jest.fn().mockResolvedValue(undefined),
@@ -236,5 +244,132 @@ describe("DiscussionService", () => {
     await expect(service.getThread("missing")).rejects.toMatchObject({
       status: 404,
     });
+  });
+
+  it("creates a thread with a sorted lecturer key", async () => {
+    const prisma = {
+      lecturer: {
+        findMany: jest.fn().mockResolvedValue([{ id: "lecturer-b" }, { id: "lecturer-a" }]),
+      },
+      course: { findUnique: jest.fn().mockResolvedValue({ id: "course-1" }) },
+      thread: {
+        findUnique: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockResolvedValue({ id: "thread-new", lecturerKey: "lecturer-a+lecturer-b" }),
+      },
+    };
+    const service = new DiscussionService(prisma as never);
+    const thread = await service.createThread("student-1", {
+      courseId: "course-1",
+      lecturerIds: ["lecturer-b", "lecturer-a"],
+    });
+
+    expect(thread.lecturerKey).toBe("lecturer-a+lecturer-b");
+  });
+
+  it("rejects empty or unknown lecturer sets and missing courses", async () => {
+    const prisma = {
+      lecturer: { findMany: jest.fn().mockResolvedValue([]) },
+      course: { findUnique: jest.fn().mockResolvedValue(null) },
+    };
+    const service = new DiscussionService(prisma as never);
+
+    await expect(service.createThread("student-1", {
+      courseId: "course-1",
+      lecturerIds: [],
+    })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.createThread("student-1", {
+      courseId: "course-1",
+      lecturerIds: ["missing"],
+    })).rejects.toBeInstanceOf(BadRequestException);
+    prisma.lecturer.findMany.mockResolvedValue([{ id: "lecturer-1" }]);
+    await expect(service.createThread("student-1", {
+      courseId: "missing",
+      lecturerIds: ["lecturer-1"],
+    })).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it("rejects malformed, unsupported, oversized, and mismatched attachments", async () => {
+    const service = new DiscussionService({} as never);
+    const validate = (service as unknown as {
+      validateFiles(files: Array<{ mimetype: string; size: number; buffer: Buffer; originalname: string }>): void;
+    }).validateFiles.bind(service);
+
+    expect(() => validate([{
+      mimetype: "image/png",
+      size: 2 * 1024 * 1024 + 1,
+      buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47]),
+      originalname: "large.png",
+    }])).toThrow(PayloadTooLargeException);
+    expect(() => validate([{
+      mimetype: "image/tiff",
+      size: 100,
+      buffer: Buffer.from("data"),
+      originalname: "bad.tiff",
+    }])).toThrow(BadRequestException);
+    expect(() => validate([{
+      mimetype: "image/png",
+      size: 100,
+      buffer: Buffer.from("not png"),
+      originalname: "fake.png",
+    }])).toThrow(BadRequestException);
+    expect(() => validate(Array.from({ length: 4 }, () => ({
+      mimetype: "image/png",
+      size: 100,
+      buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47]),
+      originalname: "ok.png",
+    })))).toThrow(BadRequestException);
+  });
+
+  it("stores validated attachments with random names", async () => {
+    const prisma = {
+      thread: { findUnique: jest.fn().mockResolvedValue({ id: "thread-1" }) },
+      comment: { create: jest.fn().mockResolvedValue({ id: "comment-1" }) },
+      attachment: { create: jest.fn().mockResolvedValue({ id: "attachment-1" }) },
+    };
+    const service = new DiscussionService(prisma as never);
+    await service.createComment("student-1", "thread-1", { body: "Photo" }, [{
+      originalname: "photo.png",
+      mimetype: "image/png",
+      size: 8,
+      buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47]),
+    } as never]);
+
+    expect(prisma.attachment.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ originalName: "photo.png" }),
+    }));
+  });
+
+  it("rejects comment edit and delete for missing or non-owned comments", async () => {
+    const prisma = {
+      comment: {
+        findUnique: jest.fn()
+          .mockResolvedValueOnce(null)
+          .mockResolvedValueOnce({ id: "comment-1", authorId: "other-user" })
+          .mockResolvedValueOnce({ id: "comment-1", authorId: "student-1", hiddenAt: new Date() })
+          .mockResolvedValueOnce(null)
+          .mockResolvedValueOnce({ id: "comment-1", authorId: "other-user" }),
+      },
+    };
+    const service = new DiscussionService(prisma as never);
+    await expect(service.editComment("student-1", "missing", { body: "x" }))
+      .rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.editComment("student-1", "comment-1", { body: "x" }))
+      .rejects.toBeInstanceOf(ForbiddenException);
+    await expect(service.editComment("student-1", "comment-1", { body: "x" }))
+      .rejects.toBeInstanceOf(ConflictException);
+    await expect(service.deleteComment("student-1", "missing"))
+      .rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.deleteComment("student-1", "comment-1"))
+      .rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it("rejects missing and unauthorized attachment downloads", async () => {
+    const service = new DiscussionService({
+      attachment: { findUnique: jest.fn().mockResolvedValue(null) },
+    } as never);
+    await expect(service.downloadAttachment("", "attachment-1"))
+      .rejects.toBeInstanceOf(UnauthorizedException);
+    await expect(service.downloadAttachment("student-1", "missing"))
+      .rejects.toBeInstanceOf(NotFoundException);
   });
 });
