@@ -1,0 +1,60 @@
+alias,program,course_name,sks,semester
+ADM,IF,Analisis Data Multivariat,3.0,7.0
+APL,IF,Arsitektur Perangkat Lunak,3.0,7.0
+ATTD,ALL,Aplikasi Teknologi & Transformasi Digital,3.0,7.0
+BD,IF,Data Besar,3.0,7.0
+BI,ALL,Bahasa Indonesia,2.0,7.0
+CC,IF,Komputasi Awan,3.0,7.0
+CP,IF,Pemrograman Kompetitif,3.0,5.0
+DM,IF,Penambangan Data,3.0,5.0
+DS,IF,Sistem Terdistribusi,3.0,5.0
+EP,ALL,Etika Profesi,2.0,7.0
+EPL,IF,Evolusi Perangkat Lunak,3.0,7.0
+ES,IF,Sistem Perusahaan,3.0,5.0
+FD,IF,Forensik Digital,3.0,7.0
+GK,IF,Grafika Komputer,3.0,5.0
+JK,IF,Jaringan Komputer,4.0,3.0
+JN,IF,Jaringan Nirkabel,3.0,5.0
+KI,IF,Keamanan Informasi,3.0,5.0
+KKA,IF,Konsep Kecerdasan Artifisial,3.0,3.0
+KPPL,IF,Konsep Pengembangan Perangkat Lunak,2.0,3.0
+MD,IF,Matematika Diskrit,3.0,3.0
+MG,ALL,Magang,6.0,7.0
+MPPL,IF,Manajemen Proyek Perangkat Lunak,3.0,5.0
+MS,IF,Pemodelan dan Simulasi,3.0,5.0
+PBKK,IF,Pemrograman Berbasis Kerangka Kerja,3.0,5.0
+PBO,IF,Pemrograman Berorientasi Objek,3.0,3.0
+PCVK,IF,Pengolahan Citra dan Visi Komputer,3.0,5.0
+PDST,IF,Pemrograman Data Sains Terapan,3.0,7.0
+PLP,ALL,Pengantar Logika dan Pemrograman (Pengayaan),3.0,
+PLP,IF,Pengantar Logika dan Pemrograman (Pengayaan),3.0,6.0
+PP,ALL,Proyek Puncak,3.0,6.0
+PPG,ALL,Pengantar Pengembangan Gim (Pengayaan),3.0,
+PPG,IF,Pengantar Pengembangan Gim (Pengayaan),3.0,5.0
+PPS,IF,Pemrograman Pengolahan Sinyal,3.0,7.0
+PS,ALL,Pancasila,2.0,7.0
+PTA,ALL,Proposal Tugas Akhir,2.0,7.0
+PW,IF,Pemrograman Web,3.0,3.0
+QC,IF,Komputasi Kuantum,3.0,7.0
+RB,IF,Robotika,3.0,7.0
+RK,IF,Rekayasa Kebutuhan,3.0,5.0
+RO,IF,Riset Operasi,3.0,5.0
+RSBP,IF,Rekayasa Sistem Berbasis Pengetahuan,3.0,5.0
+RX,IF,Realitas X,3.0,7.0
+SBO,IF,Simulasi Berorientasi Objek,3.0,7.0
+SE,IF,Evolusi Perangkat Lunak,3.0,7.0
+SG,IF,Gim Cerdas,3.0,7.0
+TA,ALL,Tugas Akhir,5.0,8.0
+TAJ,IF,Teknologi Antarjaringan,3.0,5.0
+TG,IF,Teori Graf,3.0,3.0
+TI,IF,Teknologi IoT,3.0,7.0
+TKAP,ALL,Topik Khusus Algoritma dan Pemrograman,3.0,7.0
+TKGIG,ALL,"Topik Khusus Grafika, Interaksi, Gim, dan Analitik",3.0,7.0
+TKKBJ,ALL,Topik Khusus Komputasi Berbasis Jaringan,3.0,7.0
+TKKCV,ALL,Topik Khusus Komputasi Cerdas dan Visi,3.0,7.0
+TKMCI,ALL,Topik Khusus Manajemen Cerdas Informasi,3.0,7.0
+TKNET,ALL,Topik Khusus Teknologi Jaringan dan Keamanan Siber Cerdas,3.0,7.0
+TKPKT,ALL,Topik Khusus Pemodelan dan Komputasi Terapan,3.0,7.0
+TKRPL,ALL,Topik Khusus Rekayasa Perangkat Lunak,3.0,7.0
+TKTI,IF,Tata Kelola Teknologi Informasi,3.0,5.0
+TPG,IF,Teknik Pengembangan Gim,3.0,5.0
