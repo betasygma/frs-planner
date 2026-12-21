@@ -1,0 +1,247 @@
+import {
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+  UnprocessableEntityException,
+} from "@nestjs/common";
+import { AcademicService } from "../academic/academic.service";
+import { PrismaService } from "../prisma/prisma.service";
+import { CreateSchemeDto, RenameSchemeDto } from "./dto";
+import { findClash, MeetingTime } from "./scheme.rules";
+
+@Injectable()
+export class SchemeService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly academicService: AcademicService,
+  ) {}
+
+  private async findOwnedScheme(userId: string, schemeId: string) {
+    const scheme = await this.prisma.scheme.findUnique({
+      where: { id: schemeId },
+      include: {
+        items: {
+          include: {
+            offering: {
+              include: {
+                course: true,
+                meetings: true,
+              },
+            },
+          },
+        },
+        term: true,
+      },
+    });
+    if (!scheme) throw new NotFoundException("Scheme not found");
+    if (scheme.userId !== userId) throw new ForbiddenException();
+    return scheme;
+  }
+
+  private getMeetingTimes(scheme: Awaited<ReturnType<SchemeService["findOwnedScheme"]>>): MeetingTime[] {
+    return scheme.items.flatMap((item) => {
+      const offering = item.offering;
+      const meetings = offering.meetings.length > 0
+        ? offering.meetings
+        : [{
+            id: offering.id,
+            day: offering.day,
+            startMin: offering.startMin,
+            endMin: offering.endMin,
+          }];
+      return meetings.map((meeting) => ({
+        id: offering.id,
+        className: offering.className,
+        day: meeting.day,
+        startMin: meeting.startMin,
+        endMin: meeting.endMin,
+        courseId: offering.courseId,
+        courseName: offering.course.name,
+        deleted: Boolean(offering.deletedAt),
+      }));
+    });
+  }
+
+  private async getStatus(userId: string, scheme: Awaited<ReturnType<SchemeService["findOwnedScheme"]>>) {
+    const deleted = scheme.items.some((item) => item.offering.deletedAt);
+    if (deleted) {
+      return {
+        status: "OUTDATED" as const,
+        reason: "Kelas yang tersimpan telah dihapus.",
+      };
+    }
+    const clash = findClash(this.getMeetingTimes(scheme));
+    if (clash) {
+      return {
+        status: "CONFLICT" as const,
+        reason: `Bentrok dengan ${clash.courseName} (${clash.className}).`,
+      };
+    }
+    return { status: "OK" as const, reason: null };
+  }
+
+  private async serialize(userId: string, scheme: Awaited<ReturnType<SchemeService["findOwnedScheme"]>>) {
+    const status = await this.getStatus(userId, scheme);
+    return {
+      id: scheme.id,
+      name: scheme.name,
+      term: scheme.term,
+      createdAt: scheme.createdAt,
+      items: scheme.items.map((item) => ({
+        id: item.offering.id,
+        deleted: Boolean(item.offering.deletedAt),
+        course: item.offering.course,
+        className: item.offering.className,
+        day: item.offering.day,
+        startMin: item.offering.startMin,
+        endMin: item.offering.endMin,
+        meetings: item.offering.meetings,
+        room: item.offering.room,
+      })),
+      ...status,
+    };
+  }
+
+  async findAll(userId: string) {
+    const schemes = await this.prisma.scheme.findMany({
+      where: { userId },
+      include: {
+        term: true,
+        items: {
+          include: {
+            offering: { include: { course: true, meetings: true } },
+          },
+        },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+    return Promise.all(schemes.map((scheme) => this.serialize(userId, scheme)));
+  }
+
+  async findOne(userId: string, schemeId: string) {
+    return this.serialize(userId, await this.findOwnedScheme(userId, schemeId));
+  }
+
+  async create(userId: string, dto: CreateSchemeDto) {
+    const term = dto.termId
+      ? await this.prisma.term.findUnique({ where: { id: dto.termId } })
+      : await this.prisma.term.findFirst({ where: { isActive: true } });
+    if (!term) throw new NotFoundException("Term not found");
+    try {
+      const scheme = await this.prisma.scheme.create({
+        data: { userId, termId: term.id, name: dto.name },
+        include: { term: true, items: { include: { offering: { include: { course: true, meetings: true } } } } },
+      });
+      return this.serialize(userId, scheme);
+    } catch {
+      throw new ConflictException("Scheme name already exists for this term");
+    }
+  }
+
+  async rename(userId: string, schemeId: string, dto: RenameSchemeDto) {
+    const owned = await this.findOwnedScheme(userId, schemeId);
+    try {
+      await this.prisma.scheme.update({
+        where: { id: schemeId },
+        data: { name: dto.name },
+      });
+      return this.findOne(userId, schemeId);
+    } catch {
+      throw new ConflictException("Scheme name already exists for this term");
+    }
+  }
+
+  async duplicate(userId: string, schemeId: string) {
+    const owned = await this.findOwnedScheme(userId, schemeId);
+    let suffix = 1;
+    let name = `${owned.name} (copy)`;
+    while (await this.prisma.scheme.findUnique({
+      where: { userId_termId_name: { userId, termId: owned.termId, name } },
+    })) {
+      suffix += 1;
+      name = `${owned.name} (copy ${suffix})`;
+    }
+    const copy = await this.prisma.scheme.create({
+      data: {
+        userId,
+        termId: owned.termId,
+        name,
+        items: {
+          create: owned.items.map((item) => ({ offeringId: item.offeringId })),
+        },
+      },
+      include: { term: true, items: { include: { offering: { include: { course: true, meetings: true } } } } },
+    });
+    return this.serialize(userId, copy);
+  }
+
+  async delete(userId: string, schemeId: string): Promise<{ id: string }> {
+    await this.findOwnedScheme(userId, schemeId);
+    await this.prisma.scheme.delete({ where: { id: schemeId } });
+    return { id: schemeId };
+  }
+
+  async addItem(userId: string, schemeId: string, offeringId: string) {
+    const scheme = await this.findOwnedScheme(userId, schemeId);
+    const offering = await this.prisma.classOffering.findFirst({
+      where: { id: offeringId, deletedAt: null },
+      include: { course: true, meetings: true },
+    });
+    if (!offering) throw new NotFoundException("Offering not found");
+    if (offering.termId !== scheme.termId) throw new UnprocessableEntityException("Offering belongs to another term");
+
+    const existingItem = scheme.items.find((item) => item.offering.courseId === offering.courseId);
+    if (existingItem) throw new ConflictException(`Two classes of ${offering.course.name} are not allowed`);
+
+    const studyMap = await this.academicService.getStudyMap(userId);
+    const courseStatus = studyMap.data.find((course) => course.id === offering.courseId);
+    if (!courseStatus || courseStatus.status === "LOCKED") {
+      throw new UnprocessableEntityException("Course is not eligible");
+    }
+    if (courseStatus.status === "PASSED") {
+      throw new UnprocessableEntityException("Course is already mastered");
+    }
+
+    const summary = await this.academicService.getSummary(userId);
+    const currentSks = scheme.items.reduce((sum, item) => sum + item.offering.sks, 0);
+    if (currentSks + offering.sks > summary.sksLimit) {
+      throw new UnprocessableEntityException(`Total SKS exceeds the ${summary.sksLimit} SKS limit`);
+    }
+
+    const existingTimes = this.getMeetingTimes(scheme);
+    const newTimes: MeetingTime[] = (offering.meetings.length > 0 ? offering.meetings : [{
+      id: offering.id,
+      day: offering.day,
+      startMin: offering.startMin,
+      endMin: offering.endMin,
+    }]).map((meeting) => ({
+      id: offering.id,
+      className: offering.className,
+      day: meeting.day,
+      startMin: meeting.startMin,
+      endMin: meeting.endMin,
+      courseId: offering.courseId,
+      courseName: offering.course.name,
+    }));
+    const clash = findClash([...existingTimes, ...newTimes]);
+    if (clash) throw new ConflictException(`Clashes with ${clash.courseName} (${clash.className})`);
+
+    await this.prisma.schemeItem.create({
+      data: { schemeId, offeringId },
+    });
+    return this.findOne(userId, schemeId);
+  }
+
+  async removeItem(userId: string, schemeId: string, offeringId: string): Promise<{ id: string }> {
+    await this.findOwnedScheme(userId, schemeId);
+    const item = await this.prisma.schemeItem.findUnique({
+      where: { schemeId_offeringId: { schemeId, offeringId } },
+    });
+    if (!item) throw new NotFoundException("Scheme item not found");
+    await this.prisma.schemeItem.delete({
+      where: { schemeId_offeringId: { schemeId, offeringId } },
+    });
+    return { id: offeringId };
+  }
+}

@@ -135,4 +135,9 @@ describe("App", () => {
   it("rejects grade access without a token", async () => {
     await request(app.getHttpServer()).get("/api/grades").expect(401);
   });
+
+  it("rejects schedule and scheme access without a token", async () => {
+    await request(app.getHttpServer()).get("/api/offerings").expect(401);
+    await request(app.getHttpServer()).get("/api/schemes").expect(401);
+  });
 });

@@ -25,3 +25,11 @@ th, td { padding: .75rem; border-bottom: 1px solid #dde3ea; text-align: left; }
 .course-detail { position: sticky; top: 1rem; align-self: start; padding: 1rem; background: white; border-radius: 8px; }
 .locked-reason { color: #b42318; }
 .warning { color: #92400e; }
+.filters { display: flex; gap: 1rem; align-items: center; margin-bottom: 1rem; }
+.filters input[type="text"], .filters input:not([type]) { min-width: 280px; padding: .6rem; }
+.offering-grid, .scheme-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
+.offering-card, .scheme-card { display: flex; flex-direction: column; gap: .4rem; padding: 1rem; background: white; border-radius: 8px; }
+.offering-card button, .scheme-create button { margin-top: .5rem; width: fit-content; }
+.scheme-create { display: flex; gap: .5rem; margin-bottom: 1rem; }
+.scheme-create input { padding: .6rem; }
+.scheme-item { padding: .4rem; background: #eef2f7; border-radius: 4px; }

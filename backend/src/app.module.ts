@@ -6,9 +6,11 @@ import { JwtAuthGuard } from "./auth/jwt-auth.guard";
 import { RolesGuard } from "./auth/roles.guard";
 import { PrismaModule } from "./prisma/prisma.module";
 import { AcademicModule } from "./academic/academic.module";
+import { OfferingModule } from "./offerings/offering.module";
+import { SchemeModule } from "./schemes/scheme.module";
 
 @Module({
-  imports: [PrismaModule, AuthModule, AcademicModule],
+  imports: [PrismaModule, AuthModule, AcademicModule, OfferingModule, SchemeModule],
   controllers: [AppController],
   providers: [
     { provide: APP_GUARD, useClass: JwtAuthGuard },

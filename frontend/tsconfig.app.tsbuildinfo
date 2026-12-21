@@ -1,1 +1,1 @@
-{"root":["./src/app.tsx","./src/main.tsx","./src/api/client.ts","./src/pages/gradespage.tsx","./src/pages/studymappage.tsx"],"version":"5.9.3"}
+{"root":["./src/app.tsx","./src/main.tsx","./src/api/client.ts","./src/pages/gradespage.tsx","./src/pages/schedulepage.tsx","./src/pages/schemespage.tsx","./src/pages/studymappage.tsx"],"version":"5.9.3"}
