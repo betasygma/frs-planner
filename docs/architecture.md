@@ -1,7 +1,7 @@
 # Architecture
 
 ## Stack
-React + Vite + TypeScript and React Router | NestJS + TypeScript | PostgreSQL + Prisma | NestJS JWT | bcrypt | class-validator | Multer | Nodemailer + Mailpit | Jest + Supertest | pnpm | Docker Compose.
+React + Vite + TypeScript + Tailwind and React Router | NestJS + TypeScript | PostgreSQL + Prisma | NestJS JWT | bcrypt | class-validator | Multer | Nodemailer + Mailpit | Jest + Supertest | pnpm | Docker Compose.
 Use current stable versions and commit the lockfile.
 
 ## Layout
@@ -36,9 +36,9 @@ docker-compose.yml   PostgreSQL, Mailpit
 `POST /comments` uses `multipart/form-data` (fields `body`, `replyToId`, `files[]`).
 
 ## Current frontend routes
-The frontend currently exposes Grades (summary and read-only grade list), Study Map, Schedule (search and eligibility toggle), Schemes (create and list), Discussions (list and search), and Admin (publication form). Login, registration, email verification, discussion details, grade editing, complete scheme editing, and admin CRUD screens are not currently present in the frontend.
+The frontend exposes registration, email verification, login, Grades (summary and read-only grade list), Study Map, Schedule (search and eligibility toggle), Schemes (create and list), Discussions (list and search), and Admin (publication form). All feature routes require authentication; the Admin route and navigation link are restricted to `ADMIN`.
 
-Protected API operations still require authentication. Do not treat the current frontend route list as evidence that the missing screens or workflows are implemented.
+The access token is held in memory and restored through `POST /auth/refresh` using the httpOnly refresh cookie. A 401 clears the in-memory session and redirects protected routes to login. Discussion details, grade editing, complete scheme editing, and admin CRUD screens are not currently present.
 
 ## Environment
 `DATABASE_URL`, `TEST_DATABASE_URL`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `FRONTEND_URL`, `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM`, `UPLOAD_DIR`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`. Commit `.env.example` only.

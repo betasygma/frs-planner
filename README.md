@@ -1,189 +1,145 @@
-# FRS Planner
+# ⚛️ FRS planner
 
-FRS Planner is a course-planning web application for Informatics students at Institut Teknologi Sepuluh Nopember (ITS). It brings academic eligibility, schedule browsing, schedule schemes, and lecturer-course discussions into one project.
+[![NestJS](https://img.shields.io/badge/NestJS-11-E0234E?logo=nestjs&logoColor=white)](https://docs.nestjs.com/)
+[![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/docs/)
+[![Prisma](https://img.shields.io/badge/Prisma-6-2D3748?logo=prisma&logoColor=white)](https://www.prisma.io/docs)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/docs/17/)
 
-## Contents
-
-- [Overview](#overview)
-- [Features](#features)
-- [Preview](#preview)
-- [Architecture and stack](#architecture-and-stack)
-- [Requirements and setup](#requirements-and-setup)
-- [Environment configuration](#environment-configuration)
-- [Running the application](#running-the-application)
-- [API overview](#api-overview)
-- [Testing and verification](#testing-and-verification)
-- [Troubleshooting](#troubleshooting)
-- [Known limitations](#known-limitations)
-- [Project structure](#project-structure)
-- [Documentation and references](#documentation-and-references)
-
-## Overview
+A course registration (FRS) planner for Informatics students at Institut Teknologi Sepuluh Nopember (ITS). Check which courses you may take, build clash-free schedules, and discuss lecturer-course combinations.
 
 | Field | Value |
 | --- | --- |
 | Course | Framework-Based Programming |
-| Project type | Individual full-stack web application |
-| Language | TypeScript |
-| Frontend | React and Vite |
-| Backend | NestJS |
-| Database | PostgreSQL |
-| ORM | Prisma |
-| Package manager | pnpm |
+| Project type | Individual final project |
+| Package manager | pnpm 12.16.1 |
+| Status | In progress |
+
+## Contents
+
+- [Features](#features)
+- [Requirements and setup](#requirements-and-setup)
+- [Running the application](#running-the-application)
+- [Testing and verification](#testing-and-verification)
+- [Troubleshooting](#troubleshooting)
+- [Project structure](#project-structure)
+- [Limitations](#limitations)
+- [References](#references)
 
 ## Features
 
-The backend implements authentication endpoints, academic calculations, study-map eligibility, offering search and filters, schedule-scheme operations, discussion threads and attachments, CSV schedule import, and schedule-change publication emails.
-
-The current frontend includes:
-
-| Screen | Current behavior |
-| --- | --- |
-| Nilai | Shows academic summary and recorded grades |
-| Peta Studi | Shows course status, prerequisites, unlocks, and eligibility reasons |
-| Jadwal | Searches offerings and can filter to eligible courses |
-| Skema | Creates and lists schedule schemes |
-| Diskusi | Lists and searches discussion threads |
-| Admin | Shows the schedule-publication form |
-
-See [Features](docs/features.md) for the business rules and [Architecture](docs/architecture.md) for the API route summary.
-
-## Preview
-
-The screenshot shows the current publication form. It documents the UI only; no publication request was submitted.
-
-![Admin screen showing the schedule-publication form](docs/assets/admin-publication-form.png)
-
-## Architecture and stack
-
-| Layer | Technology | Responsibility |
+| Feature | API | Web interface |
 | --- | --- | --- |
-| Frontend | React, Vite, TypeScript | Navigation and feature screens |
-| API | NestJS, TypeScript | Validation, authorization, and business logic |
-| Data access | Prisma | PostgreSQL queries and migrations |
-| Database | PostgreSQL | Application data |
-| Email | Nodemailer, Mailpit | Local email testing |
-
-During development, Vite forwards `/api` requests to the NestJS server. The backend applies a global validation pipe and authentication and role guards.
+| Register, verify, log in | Available | Available |
+| Grades, IPS, IPK | Available | View only |
+| Study map and eligibility | Available | Available |
+| Schedule search | Available | Partial filters |
+| Schedule schemes | Available | Create and list only |
+| Discussions and attachments | Available | List and search only |
+| Schedule import and publication | Available | Publication only |
+| Admin create, edit, delete of classes | Not yet | Not yet |
 
 ## Requirements and setup
 
-Install Node.js, pnpm 12.16.1, and Docker Compose. From the repository root, install dependencies and create a local environment file:
+Install these first:
 
-```powershell
+- [Node.js](https://nodejs.org/) 22.12 or later
+- [pnpm](https://pnpm.io/installation) 12.16.1
+- [Docker Desktop](https://docs.docker.com/desktop/), running
+
+Clone and install:
+
+```bash
+git clone https://github.com/betasygma/frs-planner.git
+cd frs-planner
 pnpm install
-Copy-Item .env.example .env
-Copy-Item .env.example backend\.env
+cp .env.example .env
 ```
 
-Edit both files with matching local values before starting the services. The Nest application loads the repository-root `.env`; Prisma CLI commands run from `backend/` and load `backend/.env`. Do not commit either file or use production credentials for a local demo.
+Edit `.env`:
 
-Start the local database, test database, and Mailpit, then generate the Prisma client, apply migrations, and seed the local database:
+| Variable | Purpose |
+| --- | --- |
+| `DATABASE_URL`, `TEST_DATABASE_URL` | Development and test databases. The defaults match Docker |
+| `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` | Long random strings, different from each other |
+| `FRONTEND_URL` | Frontend origin |
+| `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM` | Email. The defaults use Mailpit |
+| `UPLOAD_DIR` | Attachment folder |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Administrator account created by the seed |
 
-```powershell
-docker compose up -d postgres postgres-test mailpit
+Prisma runs inside `backend/`, so copy the finished file there, then prepare the database:
+
+```bash
+cp .env backend/.env
+docker compose up -d
 pnpm prisma:generate
 pnpm prisma:migrate
 pnpm --filter ./backend prisma:seed
 ```
 
-The seed command creates or updates the local administrator and loads the course, prerequisite, alias, lecturer, and schedule data from `data/`.
-
-## Environment configuration
-
-Copy [`.env.example`](.env.example) to both `.env` and `backend/.env`. Keep the values in sync and configure them for your local environment:
-
-| Variable | Purpose |
-| --- | --- |
-| `DATABASE_URL` | Development PostgreSQL connection |
-| `TEST_DATABASE_URL` | Separate test PostgreSQL connection |
-| `JWT_ACCESS_SECRET` | Signs access tokens |
-| `JWT_REFRESH_SECRET` | Signs refresh tokens |
-| `FRONTEND_URL` | Frontend origin allowed by backend CORS |
-| `SMTP_HOST` | SMTP server host; use local Mailpit for development |
-| `SMTP_PORT` | SMTP server port; use local Mailpit for development |
-| `MAIL_FROM` | Sender address for application email |
-| `UPLOAD_DIR` | Local attachment storage directory |
-| `ADMIN_EMAIL` | Local administrator email created by the seed |
-| `ADMIN_PASSWORD` | Local administrator password created by the seed |
-
-Use unique local secrets. Never paste secrets, access tokens, student identifiers, or private email addresses into screenshots, video, or committed documentation.
-
 ## Running the application
 
-From the repository root, start the frontend and backend:
-
-```powershell
+```bash
 pnpm start:dev
 ```
 
-Open the frontend at `http://localhost:5173`. The backend health endpoint is `http://localhost:3000/api/health`, and the Mailpit inbox is `http://localhost:8025`.
-
-The development command explicitly loads `frontend/vite.config.ts`, which configures the `/api` proxy to the backend.
-
-## API overview
-
-The API is served under `/api`. Main areas include:
-
-- Authentication: `/auth/register`, `/auth/verify`, `/auth/login`, `/auth/refresh`, `/auth/logout`, and `/auth/me`.
-- Academic data: `/grades`, `/academic/summary`, and `/academic/study-map`.
-- Offerings: `/offerings` and `/offerings/:id`.
-- Schemes: `/schemes` and `/schemes/:id`, including duplicate and item operations.
-- Discussions: `/threads`, `/threads/:id`, `/comments/:id`, and `/attachments/:id`.
-- Administration: offering import, unpublished changes, publications, subscription, and comment moderation.
-
-See the [API route summary](docs/architecture.md#api-current-implemented-routes) and verify behavior against the running backend.
+| Service | Address |
+| --- | --- |
+| Web application | <http://localhost:5173> |
+| API health check | <http://localhost:3000/api/health> |
+| Email inbox (Mailpit) | <http://localhost:8025> |
 
 ## Testing and verification
 
-Run the backend unit tests, E2E tests, and coverage report:
+> [!IMPORTANT]
+> Tests may clear data. Check that `TEST_DATABASE_URL` points to the test database on port `5433`.
 
-```powershell
+```bash
 pnpm test
 pnpm test:e2e
 pnpm test:cov
-```
-
-The Jest coverage gate requires at least 90% statements, functions, and lines across the collected backend source. Build both applications with:
-
-```powershell
 pnpm build
 ```
 
 ## Troubleshooting
 
-| Problem | Check |
-| --- | --- |
-| Prisma reports that `DATABASE_URL` is missing | Create `backend/.env` from `.env.example`; Prisma CLI runs from the backend package |
-| Frontend API requests return 404 | Start both services with `pnpm start:dev` so Vite loads `vite.config.ts` and forwards `/api` |
-| Development email is not visible | Open Mailpit at `http://localhost:8025`; its SMTP service uses port 1025 |
+### Prisma cannot find `DATABASE_URL`
 
-## Known limitations
+**Problem:** A Prisma command stops with a missing variable error.
 
-- The frontend does not currently include login, registration, or email-verification screens. Protected screens require an authenticated request, and the API client currently reads its access token from browser local storage.
-- The grades screen is read-only. Scheme editing operations and discussion comments or attachments are implemented in backend services but do not have complete frontend workflows.
-- The schedule screen exposes search and an eligibility toggle, not every filter supported by the API.
-- The admin screen contains the publication form; master-data CRUD and the CSV import interface are not present in the frontend.
-- The application has no production deployment configured. Use local services and non-sensitive demo data.
+**Possible cause:** `backend/.env` does not exist.
+
+**Solution:** Run `Copy-Item .env backend\.env`.
+
+**Verification:** `pnpm prisma:migrate` finishes without that error.
+
+### Database connection fails
+
+**Problem:** The API or Prisma cannot reach the database.
+
+**Possible cause:** Docker is stopped, or port `5432` is already used.
+
+**Solution:** Start Docker Desktop, stop any local PostgreSQL, and run `docker compose up -d`.
+
+**Verification:** `docker compose ps` shows the services as running.
 
 ## Project structure
 
 ```text
-backend/       NestJS API, Prisma schema, seed, and tests
-frontend/      React application
-data/          Course, prerequisite, lecturer, alias, and schedule CSVs
-docs/          Requirements, architecture, and presentation guides
+backend/    NestJS API, Prisma schema, seed, tests
+frontend/   React application
+data/       Course, lecturer, and schedule CSV files
+docs/       Requirements and design documents
 ```
 
-## Documentation and references
+Design documents: [overview](docs/project-overview.md), [features](docs/features.md), [database schema](docs/database-schema.md), [architecture and API](docs/architecture.md), [UI spec](docs/ui-spec.md).
 
-- [Project overview and roadmap](docs/project-overview.md)
-- [Project requirements](docs/project-requirements.md)
-- [Features and business rules](docs/features.md)
-- [Database schema](docs/database-schema.md)
-- [Architecture and implemented routes](docs/architecture.md)
-- [React documentation](https://react.dev/)
-- [NestJS documentation](https://docs.nestjs.com/)
-- [Prisma documentation](https://www.prisma.io/docs)
+## Limitations
 
-Curriculum data is based on the previous FP-RSBP team project by Ananda Aryasatya Zhafran Aqila, Adrian Afzal Zaidana, and Bara Semangat Rohmani.
+- Grade editing, full schedule filtering, complete scheme editing, discussion details and attachments, and class administration still lack complete web workflows.
+- Only the S1 Informatics curriculum is supported.
+- The application runs locally and has no production deployment.
+
+## References
+
+Curriculum data comes from the team project FP-RSBP by Ananda Aryasatya Zhafran Aqila, Adrian Afzal Zaidana, and Bara Semangat Rohmani.
