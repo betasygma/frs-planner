@@ -35,7 +35,7 @@ MyITS Academics integration, real FRS submission, class quotas, RPL and RKA clas
 
 ## Roadmap (24 hours, one Copilot task per line)
 - [x] H0–2: scaffold, Docker (PostgreSQL, Mailpit), Prisma schema, seed
-- [ ] H2–5: auth, guards, roles, E2E auth tests
+- [x] H2–5: auth, guards, roles, E2E auth tests
 - [ ] H5–8: grades, academic rules, study map
 - [ ] H8–12: offerings CRUD, search/filter/pagination, schemes, clash check
 - [ ] H12–15: discussions, uploads
