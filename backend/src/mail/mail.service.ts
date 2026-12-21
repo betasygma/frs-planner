@@ -5,12 +5,16 @@ import * as nodemailer from "nodemailer";
 export class MailService {
   private readonly logger = new Logger(MailService.name);
 
-  async sendVerification(email: string, token: string): Promise<void> {
-    const transporter = nodemailer.createTransport({
+  private createTransporter() {
+    return nodemailer.createTransport({
       host: process.env.SMTP_HOST ?? "localhost",
       port: Number(process.env.SMTP_PORT ?? "1025"),
       secure: false,
     });
+  }
+
+  async sendVerification(email: string, token: string): Promise<void> {
+    const transporter = this.createTransporter();
     const verificationUrl = `${process.env.FRONTEND_URL ?? "http://localhost:5173"}/verify?token=${encodeURIComponent(token)}`;
 
     try {
@@ -23,6 +27,28 @@ export class MailService {
       });
     } catch (error) {
       this.logger.error(`Verification email could not be sent: ${String(error)}`);
+    }
+  }
+
+  async sendSchedulePublication(
+    email: string,
+    message: string,
+    changes: string[],
+  ): Promise<void> {
+    const transporter = this.createTransporter();
+    const scheduleUrl = `${process.env.FRONTEND_URL ?? "http://localhost:5173"}/schedule`;
+    const text = `${message}\n\nPerubahan jadwal:\n${changes.map((change) => `- ${change}`).join("\n")}\n\nLihat jadwal: ${scheduleUrl}`;
+
+    try {
+      await transporter.sendMail({
+        from: process.env.MAIL_FROM ?? "FRS Planner <no-reply@localhost>",
+        to: email,
+        subject: "Perubahan jadwal FRS Planner",
+        text,
+        html: `<p>${message}</p><h3>Perubahan jadwal</h3><ul>${changes.map((change) => `<li>${change}</li>`).join("")}</ul><p><a href="${scheduleUrl}">Lihat jadwal</a></p>`,
+      });
+    } catch (error) {
+      this.logger.error(`Schedule publication email could not be sent to ${email}: ${String(error)}`);
     }
   }
 }

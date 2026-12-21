@@ -145,4 +145,9 @@ describe("App", () => {
     await request(app.getHttpServer()).get("/api/threads").expect(401);
     await request(app.getHttpServer()).post("/api/threads/thread-id/comments").expect(401);
   });
+
+  it("rejects publication and change access without a token", async () => {
+    await request(app.getHttpServer()).get("/api/admin/changes").expect(401);
+    await request(app.getHttpServer()).post("/api/admin/publications").expect(401);
+  });
 });
