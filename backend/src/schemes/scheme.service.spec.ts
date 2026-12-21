@@ -1,0 +1,212 @@
+import { SchemeService } from "./scheme.service";
+
+function scheme(overrides: Record<string, unknown> = {}) {
+  return {
+    id: "scheme-1",
+    userId: "student-1",
+    termId: "term-1",
+    name: "Plan A",
+    createdAt: new Date(),
+    term: { id: "term-1", year: 2026, type: "GASAL" },
+    items: [],
+    ...overrides,
+  };
+}
+
+describe("SchemeService", () => {
+  it("lists owned schemes and computes OK status", async () => {
+    const prisma = {
+      scheme: {
+        findMany: jest.fn().mockResolvedValue([scheme()]),
+      },
+    };
+    const service = new SchemeService(prisma as never, {} as never);
+    const result = await service.findAll("student-1");
+
+    expect(result).toHaveLength(1);
+    expect(result[0].status).toBe("OK");
+  });
+
+  it("returns 404 for an unknown scheme", async () => {
+    const prisma = {
+      scheme: { findUnique: jest.fn().mockResolvedValue(null) },
+    };
+    const service = new SchemeService(prisma as never, {} as never);
+
+    await expect(service.findOne("student-1", "missing")).rejects.toMatchObject({
+      status: 404,
+    });
+  });
+
+  it("creates a scheme for the active term", async () => {
+    const prisma = {
+      term: { findFirst: jest.fn().mockResolvedValue({ id: "term-1" }) },
+      scheme: {
+        create: jest.fn().mockResolvedValue(scheme()),
+      },
+    };
+    const service = new SchemeService(prisma as never, {} as never);
+    const result = await service.create("student-1", { name: "Plan A" });
+
+    expect(result.name).toBe("Plan A");
+  });
+
+  it("deletes a scheme owned by the student", async () => {
+    const prisma = {
+      scheme: {
+        findUnique: jest.fn().mockResolvedValue(scheme()),
+        delete: jest.fn().mockResolvedValue({}),
+      },
+    };
+    const service = new SchemeService(prisma as never, {} as never);
+    const result = await service.delete("student-1", "scheme-1");
+
+    expect(result.id).toBe("scheme-1");
+  });
+
+  it("renames an owned scheme", async () => {
+    const prisma = {
+      scheme: {
+        findUnique: jest.fn()
+          .mockResolvedValueOnce(scheme())
+          .mockResolvedValueOnce(scheme()),
+        update: jest.fn().mockResolvedValue(scheme()),
+      },
+    };
+    const service = new SchemeService(prisma as never, {} as never);
+    const result = await service.rename("student-1", "scheme-1", { name: "Plan B" });
+
+    expect(result.name).toBe("Plan A");
+  });
+
+  it("duplicates a scheme and all scheme items", async () => {
+    const source = scheme({
+      items: [{ offeringId: "offering-1", offering: { id: "offering-1" } }],
+    });
+    const prisma = {
+      scheme: {
+        findUnique: jest.fn()
+          .mockResolvedValueOnce(source)
+          .mockResolvedValueOnce(null),
+        create: jest.fn().mockResolvedValue(scheme({ name: "Plan A (copy)" })),
+      },
+    };
+    const service = new SchemeService(prisma as never, {} as never);
+    const result = await service.duplicate("student-1", "scheme-1");
+
+    expect(result.name).toBe("Plan A (copy)");
+  });
+
+  it("adds an eligible, clash-free offering", async () => {
+    const source = scheme();
+    const prisma = {
+      scheme: {
+        findUnique: jest.fn().mockResolvedValue(source),
+      },
+      classOffering: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: "offering-1",
+          termId: "term-1",
+          courseId: "course-1",
+          course: { id: "course-1", name: "Course" },
+          sks: 3,
+          className: "A",
+          day: "SENIN",
+          startMin: 420,
+          endMin: 570,
+          room: "IF-101",
+          meetings: [],
+        }),
+      },
+      schemeItem: { create: jest.fn().mockResolvedValue({}) },
+    };
+    const academic = {
+      getStudyMap: jest.fn().mockResolvedValue({
+        data: [{ id: "course-1", status: "ELIGIBLE" }],
+      }),
+      getSummary: jest.fn().mockResolvedValue({ sksLimit: 20 }),
+    };
+    const service = new SchemeService(prisma as never, academic as never);
+    const result = await service.addItem("student-1", "scheme-1", "offering-1");
+
+    expect(result.status).toBe("OK");
+  });
+
+  it("removes an existing scheme item", async () => {
+    const prisma = {
+      scheme: { findUnique: jest.fn().mockResolvedValue(scheme()) },
+      schemeItem: {
+        findUnique: jest.fn().mockResolvedValue({
+          schemeId: "scheme-1",
+          offeringId: "offering-1",
+        }),
+        delete: jest.fn().mockResolvedValue({}),
+      },
+    };
+    const service = new SchemeService(prisma as never, {} as never);
+    const result = await service.removeItem(
+      "student-1",
+      "scheme-1",
+      "offering-1",
+    );
+
+    expect(result.id).toBe("offering-1");
+  });
+
+  it("marks deleted offerings as outdated", async () => {
+    const deletedScheme = scheme({
+      items: [{
+        offeringId: "offering-1",
+        offering: {
+          id: "offering-1",
+          deletedAt: new Date(),
+          courseId: "course-1",
+          course: { id: "course-1", name: "Course" },
+          className: "A",
+          day: "SENIN",
+          startMin: 420,
+          endMin: 570,
+          meetings: [],
+          room: "IF-101",
+        },
+      }],
+    });
+    const prisma = {
+      scheme: {
+        findUnique: jest.fn().mockResolvedValue(deletedScheme),
+      },
+    };
+    const service = new SchemeService(prisma as never, {} as never);
+    const result = await service.findOne("student-1", "scheme-1");
+
+    expect(result.status).toBe("OUTDATED");
+  });
+
+  it("rejects duplicate courses and clashes", async () => {
+    const source = scheme({
+      items: [{
+        offering: {
+          courseId: "course-1",
+          course: { id: "course-1", name: "Course" },
+          sks: 3,
+        },
+      }],
+    });
+    const duplicatePrisma = {
+      scheme: { findUnique: jest.fn().mockResolvedValue(source) },
+      classOffering: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: "offering-2",
+          termId: "term-1",
+          courseId: "course-1",
+          course: { id: "course-1", name: "Course" },
+          sks: 3,
+        }),
+      },
+    };
+    const duplicateService = new SchemeService(duplicatePrisma as never, {} as never);
+    await expect(
+      duplicateService.addItem("student-1", "scheme-1", "offering-2"),
+    ).rejects.toMatchObject({ status: 409 });
+  });
+});
