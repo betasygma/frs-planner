@@ -40,7 +40,7 @@ MyITS Academics integration, real FRS submission, class quotas, RPL and RKA clas
 - [x] H8–12: offerings CRUD, search/filter/pagination, schemes, clash check
 - [x] H12–15: discussions, uploads
 - [x] H15–17: publish and email
-- [ ] H17–19: import (first thing to cut if late), coverage to 70%, fixes
+- [x] H17–19: import (first thing to cut if late), coverage to 70%, fixes
 - [ ] H19–24: README, read through the code, record video, upload, add `youtube.link`
 
 Write tests together with each feature. Stop adding features at H19.

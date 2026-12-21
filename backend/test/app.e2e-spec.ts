@@ -150,4 +150,11 @@ describe("App", () => {
     await request(app.getHttpServer()).get("/api/admin/changes").expect(401);
     await request(app.getHttpServer()).post("/api/admin/publications").expect(401);
   });
+
+  it("rejects schedule import without a token", async () => {
+    await request(app.getHttpServer())
+      .post("/api/admin/offerings/import?dryRun=true")
+      .attach("file", Buffer.from("day,start_time"), "schedule.csv")
+      .expect(401);
+  });
 });
