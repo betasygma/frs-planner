@@ -203,15 +203,17 @@ export function Pagination({
   page,
   totalPages,
   onPageChange,
+  label = "Paginasi",
 }: {
   page: number;
   totalPages: number;
   onPageChange: (page: number) => void;
+  label?: string;
 }) {
   if (totalPages <= 1) return null;
 
   return (
-    <nav aria-label="Paginasi jadwal" className="flex flex-wrap items-center justify-center gap-3">
+    <nav aria-label={label} className="flex flex-wrap items-center justify-center gap-3">
       <Button
         variant="secondary"
         disabled={page <= 1}

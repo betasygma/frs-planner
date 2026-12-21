@@ -27,6 +27,20 @@ export function setUnauthorizedHandler(handler: (() => void) | null): () => void
   };
 }
 
+async function requestError(response: Response, path: string): Promise<ApiRequestError> {
+  const body = (await response.json().catch(() => null)) as ApiError | null;
+  if (response.status === 401 && path !== "/auth/refresh") {
+    unauthorizedHandler?.();
+  }
+  const message = Array.isArray(body?.message)
+    ? body.message.join(" ")
+    : body?.message;
+  return new ApiRequestError(
+    message ?? `Permintaan gagal (${response.status})`,
+    response.status,
+  );
+}
+
 export async function apiRequest<T>(
   path: string,
   options: RequestInit = {},
@@ -46,17 +60,23 @@ export async function apiRequest<T>(
     credentials: "include",
   });
   if (!response.ok) {
-    const body = (await response.json().catch(() => null)) as ApiError | null;
-    if (response.status === 401 && path !== "/auth/refresh") {
-      unauthorizedHandler?.();
-    }
-    const message = Array.isArray(body?.message)
-      ? body.message.join(" ")
-      : body?.message;
-    throw new ApiRequestError(
-      message ?? `Permintaan gagal (${response.status})`,
-      response.status,
-    );
+    throw await requestError(response, path);
   }
   return response.json() as Promise<T>;
+}
+
+export async function apiBlob(path: string): Promise<Blob> {
+  const headers = new Headers({ Accept: "*/*" });
+  if (accessToken) {
+    headers.set("Authorization", `Bearer ${accessToken}`);
+  }
+
+  const response = await fetch(`/api${path}`, {
+    headers,
+    credentials: "include",
+  });
+  if (!response.ok) {
+    throw await requestError(response, path);
+  }
+  return response.blob();
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { apiRequest } from "../api/client";
+import { schemeErrorMessage } from "../lib/schemeErrorMessage";
 import {
   Badge,
   Button,
@@ -130,7 +131,7 @@ export function SchedulePage() {
       const allSchemes = await apiRequest<Scheme[]>("/schemes");
       setSchemes(allSchemes.filter((scheme) => scheme.term.id === offering.term.id));
     } catch (requestError) {
-      setSchemeError(messageOf(requestError, "Gagal memuat skema."));
+      setSchemeError(schemeErrorMessage(requestError, "Gagal memuat skema."));
     } finally {
       setLoadingSchemes(false);
     }
@@ -145,7 +146,7 @@ export function SchedulePage() {
       setNotice(`${selectedOffering.course.code} berhasil ditambahkan ke ${scheme.name}.`);
       setSelectedOffering(null);
     } catch (requestError) {
-      setSchemeError(messageOf(requestError, "Gagal menambahkan kelas ke skema."));
+      setSchemeError(schemeErrorMessage(requestError, "Gagal menambahkan kelas ke skema."));
     } finally {
       setAddingSchemeId("");
     }

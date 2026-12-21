@@ -1,7 +1,15 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
-import { apiRequest } from "../api/client";
-import { Button, Card, EmptyState, ErrorBox, Spinner } from "../components/ui";
+import { useAuth } from "../auth/AuthContext";
+import { ApiRequestError, apiBlob, apiRequest } from "../api/client";
+import { Badge, Button, Card, EmptyState, ErrorBox, Modal, Spinner, Toast } from "../components/ui";
+
+interface ThreadAttachment {
+  id: string;
+  originalName: string;
+  mimeType: string;
+  size: number;
+}
 
 interface ThreadComment {
   id: string;
@@ -9,8 +17,11 @@ interface ThreadComment {
   createdAt: string;
   editedAt: string | null;
   rootId: string | null;
+  replyToId: string | null;
+  deletedAt: string | null;
+  hiddenAt: string | null;
   author: { id: string; name: string };
-  attachments: { id: string; originalName: string }[];
+  attachments: ThreadAttachment[];
 }
 
 interface Thread {
@@ -21,19 +32,72 @@ interface Thread {
   comments: ThreadComment[];
 }
 
+const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/gif", "image/webp"]);
+const ALLOWED_TYPES = new Set([...IMAGE_TYPES, "application/pdf"]);
+
 function messageOf(error: unknown, fallback: string): string {
-  return error instanceof Error ? error.message : fallback;
+  if (error instanceof ApiRequestError) {
+    if (error.statusCode === 400) {
+      if (error.message.includes("Maximum 3 files")) return "Maksimal tiga lampiran untuk setiap komentar.";
+      if (error.message.includes("Invalid") || error.message.includes("signature")) {
+        return "Tipe atau isi berkas tidak sesuai. Gunakan JPG, PNG, GIF, WEBP, atau PDF.";
+      }
+    }
+    if (error.statusCode === 413) return "Ukuran lampiran melebihi batas yang diizinkan.";
+    if (error.statusCode === 403) return "Anda tidak memiliki izin untuk mengubah komentar ini.";
+    if (error.statusCode === 404) return "Diskusi atau komentar tidak ditemukan.";
+    if (error.statusCode === 409) return "Komentar ini tidak dapat diubah.";
+  }
+  return error instanceof Error ? `${fallback} ${error.message}` : fallback;
+}
+
+function quoteSnippet(text: string): string {
+  const characters = Array.from(text.trim());
+  return characters.length > 100
+    ? `${characters.slice(0, 99).join("")}…`
+    : characters.join("");
+}
+
+function validateFiles(files: File[]): string | null {
+  if (files.length > 3) return "Maksimal tiga lampiran untuk setiap komentar.";
+  for (const file of files) {
+    if (!ALLOWED_TYPES.has(file.type)) {
+      return "Lampiran harus berupa JPG, PNG, GIF, WEBP, atau PDF.";
+    }
+    if (IMAGE_TYPES.has(file.type) && file.size > 2 * 1024 * 1024) {
+      return `${file.name} melebihi batas 2 MB untuk gambar.`;
+    }
+    if (file.type === "application/pdf" && file.size > 5 * 1024 * 1024) {
+      return `${file.name} melebihi batas 5 MB untuk PDF.`;
+    }
+  }
+  return null;
 }
 
 export function DiscussionThreadPage() {
   const { threadId } = useParams();
+  const { user } = useAuth();
   const [thread, setThread] = useState<Thread | null>(null);
   const [body, setBody] = useState("");
+  const [files, setFiles] = useState<File[]>([]);
+  const [replyTarget, setReplyTarget] = useState<ThreadComment | null>(null);
+  const [editingComment, setEditingComment] = useState<ThreadComment | null>(null);
+  const [editingBody, setEditingBody] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [busyCommentId, setBusyCommentId] = useState("");
+  const [downloadingId, setDownloadingId] = useState("");
   const [error, setError] = useState("");
   const [submitError, setSubmitError] = useState("");
+  const [editError, setEditError] = useState("");
+  const [attachmentError, setAttachmentError] = useState("");
+  const [downloadError, setDownloadError] = useState("");
+  const [actionError, setActionError] = useState("");
+  const [toast, setToast] = useState("");
+  const [deleteTarget, setDeleteTarget] = useState<ThreadComment | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const commentInputRef = useRef<HTMLTextAreaElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!threadId) {
@@ -61,24 +125,119 @@ export function DiscussionThreadPage() {
     };
   }, [reloadKey, threadId]);
 
+  function reload(): void {
+    setReloadKey((key) => key + 1);
+  }
+
+  function handleFileChange(event: ChangeEvent<HTMLInputElement>): void {
+    const selected = Array.from(event.currentTarget.files ?? []);
+    const validationError = validateFiles(selected);
+    setAttachmentError(validationError ?? "");
+    setFiles(validationError ? [] : selected);
+    event.currentTarget.value = "";
+  }
+
+  function clearReply(): void {
+    setReplyTarget(null);
+  }
+
   async function submitComment(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
-    if (!threadId || !body.trim()) return;
+    if (!threadId || !body.trim() || attachmentError) return;
+
+    const formData = new FormData();
+    formData.set("body", body.trim());
+    if (replyTarget) formData.set("replyToId", replyTarget.id);
+    files.forEach((file) => formData.append("files", file));
 
     setSaving(true);
     setSubmitError("");
     try {
       await apiRequest(`/threads/${threadId}/comments`, {
         method: "POST",
-        body: JSON.stringify({ body: body.trim() }),
+        body: formData,
       });
       setBody("");
-      setReloadKey((key) => key + 1);
+      setFiles([]);
+      setReplyTarget(null);
+      setAttachmentError("");
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      setToast("Komentar berhasil dikirim.");
+      reload();
     } catch (requestError) {
       setSubmitError(messageOf(requestError, "Gagal mengirim komentar."));
     } finally {
       setSaving(false);
     }
+  }
+
+  async function saveEdit(event: FormEvent<HTMLFormElement>): Promise<void> {
+    event.preventDefault();
+    if (!editingComment || !editingBody.trim()) return;
+
+    setBusyCommentId(editingComment.id);
+    setEditError("");
+    try {
+      await apiRequest(`/comments/${editingComment.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ body: editingBody.trim() }),
+      });
+      setToast("Komentar berhasil diedit.");
+      setEditingComment(null);
+      reload();
+    } catch (requestError) {
+      setEditError(messageOf(requestError, "Gagal mengedit komentar."));
+    } finally {
+      setBusyCommentId("");
+    }
+  }
+
+  async function deleteComment(): Promise<void> {
+    if (!deleteTarget) return;
+    setBusyCommentId(deleteTarget.id);
+    setActionError("");
+    try {
+      await apiRequest(`/comments/${deleteTarget.id}`, { method: "DELETE" });
+      setToast("Komentar berhasil dihapus.");
+      setDeleteTarget(null);
+      reload();
+    } catch (requestError) {
+      setActionError(messageOf(requestError, "Gagal menghapus komentar."));
+    } finally {
+      setBusyCommentId("");
+    }
+  }
+
+  async function downloadAttachment(attachment: ThreadAttachment): Promise<void> {
+    setDownloadingId(attachment.id);
+    setDownloadError("");
+    try {
+      const blob = await apiBlob(`/attachments/${encodeURIComponent(attachment.id)}`);
+      const objectUrl = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = objectUrl;
+      link.download = attachment.originalName;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+    } catch (requestError) {
+      setDownloadError(messageOf(requestError, "Gagal mengunduh lampiran."));
+    } finally {
+      setDownloadingId("");
+    }
+  }
+
+  function beginEdit(comment: ThreadComment): void {
+    setEditingComment(comment);
+    setEditingBody(comment.body);
+    setEditError("");
+  }
+
+  function beginReply(comment: ThreadComment): void {
+    setReplyTarget(comment);
+    setSubmitError("");
+    commentInputRef.current?.focus();
   }
 
   if (loading) {
@@ -91,7 +250,7 @@ export function DiscussionThreadPage() {
         <h1 className="text-2xl font-bold text-slate-900">Diskusi</h1>
         <ErrorBox message={error || "Diskusi tidak ditemukan."} />
         <div className="flex flex-wrap gap-3">
-          <Button className="w-fit" onClick={() => setReloadKey((key) => key + 1)}>Coba lagi</Button>
+          <Button className="w-fit" onClick={reload}>Coba lagi</Button>
           <Link className="self-center text-sm font-semibold text-blue-700 underline" to="/discussions">Kembali ke daftar diskusi</Link>
         </div>
       </main>
@@ -101,6 +260,8 @@ export function DiscussionThreadPage() {
   return (
     <main className="page grid gap-6">
       <Link className="w-fit text-sm font-semibold text-blue-700 underline" to="/discussions">← Kembali ke diskusi</Link>
+      {toast && <Toast message={toast} onDismiss={() => setToast("")} />}
+      {downloadError && <ErrorBox message={downloadError} />}
       <header className="grid gap-2">
         <h1 className="text-2xl font-bold text-slate-900">{thread.course.code} · {thread.course.name}</h1>
         <p className="text-sm text-slate-600">
@@ -118,29 +279,123 @@ export function DiscussionThreadPage() {
         {thread.comments.length === 0 ? (
           <EmptyState title="Belum ada komentar" description="Jadilah yang pertama memulai pembahasan." />
         ) : (
-          thread.comments.map((comment) => (
-            <Card className={`grid gap-2 ${comment.rootId ? "ml-4 border-l-4 border-l-blue-200 sm:ml-8" : ""}`} key={comment.id}>
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <strong className="text-sm text-slate-900">{comment.author.name}</strong>
-                <time className="text-xs text-slate-500" dateTime={comment.createdAt}>
-                  {new Date(comment.createdAt).toLocaleString("id-ID")}
-                </time>
-              </div>
-              <p className="whitespace-pre-wrap break-words text-sm text-slate-700">{comment.body}</p>
-              {comment.editedAt && <span className="text-xs text-slate-500">diedit</span>}
-              {comment.attachments.length > 0 && (
-                <p className="text-xs text-slate-600">
-                  Lampiran: {comment.attachments.map((attachment) => attachment.originalName).join(", ")}
-                </p>
-              )}
-            </Card>
-          ))
+          thread.comments.map((comment) => {
+            const inaccessible = Boolean(comment.deletedAt || comment.hiddenAt);
+            const quoteTarget = comment.replyToId
+              ? thread.comments.find((candidate) => candidate.id === comment.replyToId)
+              : undefined;
+            const ownComment = comment.author.id === user?.id && !inaccessible;
+
+            return (
+              <Card
+                className={`grid gap-3 ${comment.rootId ? "ml-4 border-l-4 border-l-blue-200 sm:ml-8" : ""}`}
+                key={comment.id}
+              >
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <strong className="text-sm text-slate-900">{comment.author.name}</strong>
+                    {comment.hiddenAt && <Badge tone="neutral">Disembunyikan oleh admin</Badge>}
+                    {comment.deletedAt && <Badge tone="neutral">Komentar dihapus</Badge>}
+                  </div>
+                  <time className="text-xs text-slate-500" dateTime={comment.createdAt}>
+                    {new Date(comment.createdAt).toLocaleString("id-ID")}
+                  </time>
+                </div>
+
+                {quoteTarget && (
+                  <blockquote className="grid gap-1 border-l-2 border-slate-300 pl-3 text-xs text-slate-600">
+                    <span>Menanggapi {quoteTarget.author.name}</span>
+                    <span>{quoteSnippet(quoteTarget.body)}</span>
+                  </blockquote>
+                )}
+
+                {editingComment?.id === comment.id ? (
+                  <form className="grid gap-3" onSubmit={(event) => void saveEdit(event)}>
+                    <label className="grid gap-2 text-sm font-medium text-slate-700" htmlFor={`edit-${comment.id}`}>
+                      Edit komentar
+                      <textarea
+                        className="min-h-28 w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                        id={`edit-${comment.id}`}
+                        maxLength={5000}
+                        onChange={(event) => setEditingBody(event.target.value)}
+                        required
+                        value={editingBody}
+                      />
+                    </label>
+                    {editError && <ErrorBox message={editError} />}
+                    <div className="flex flex-wrap gap-2">
+                      <Button disabled={busyCommentId === comment.id || !editingBody.trim()} type="submit">
+                        {busyCommentId === comment.id ? "Menyimpan..." : "Simpan perubahan"}
+                      </Button>
+                      <Button disabled={busyCommentId === comment.id} onClick={() => setEditingComment(null)} variant="secondary">
+                        Batal
+                      </Button>
+                    </div>
+                  </form>
+                ) : (
+                  <>
+                    <p className="whitespace-pre-wrap break-words text-sm text-slate-700">{comment.body}</p>
+                    {comment.editedAt && <span className="text-xs text-slate-500">diedit</span>}
+                    {comment.attachments.length > 0 && (
+                      <ul className="flex flex-wrap gap-2">
+                        {comment.attachments.map((attachment) => (
+                          <li key={attachment.id}>
+                            <Button
+                              disabled={downloadingId === attachment.id}
+                              onClick={() => void downloadAttachment(attachment)}
+                              variant="secondary"
+                            >
+                              {downloadingId === attachment.id ? "Mengunduh..." : `Unduh ${attachment.originalName}`}
+                            </Button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    {!inaccessible && (
+                      <div className="flex flex-wrap gap-2">
+                        <Button disabled={saving || busyCommentId !== ""} onClick={() => beginReply(comment)} variant="secondary">
+                          Balas
+                        </Button>
+                        {ownComment && (
+                          <>
+                            <Button disabled={saving || busyCommentId !== ""} onClick={() => beginEdit(comment)} variant="secondary">
+                              Edit
+                            </Button>
+                            <Button
+                              disabled={saving || busyCommentId !== ""}
+                              onClick={() => {
+                                setActionError("");
+                                setDeleteTarget(comment);
+                              }}
+                              variant="danger"
+                            >
+                              Hapus
+                            </Button>
+                          </>
+                        )}
+                      </div>
+                    )}
+                  </>
+                )}
+              </Card>
+            );
+          })
         )}
       </section>
 
       <Card className="grid gap-4">
-        <h2 className="font-semibold text-slate-900">Tambahkan komentar</h2>
+        <h2 className="font-semibold text-slate-900">{replyTarget ? "Balas komentar" : "Tambahkan komentar"}</h2>
+        {replyTarget && (
+          <div className="flex items-start justify-between gap-3 rounded-md border-l-4 border-blue-400 bg-blue-50 p-3">
+            <div className="grid gap-1 text-sm text-slate-700">
+              <strong>Membalas {replyTarget.author.name}</strong>
+              <span>{quoteSnippet(replyTarget.body)}</span>
+            </div>
+            <Button aria-label="Batalkan balasan" onClick={clearReply} variant="secondary">Batal</Button>
+          </div>
+        )}
         {submitError && <ErrorBox message={submitError} />}
+        {attachmentError && <ErrorBox message={attachmentError} />}
         <form className="grid gap-4" onSubmit={(event) => void submitComment(event)}>
           <label className="grid gap-2 text-sm font-medium text-slate-700" htmlFor="comment-body">
             Komentar
@@ -150,16 +405,65 @@ export function DiscussionThreadPage() {
               maxLength={5000}
               onChange={(event) => setBody(event.target.value)}
               placeholder="Bagikan pengalaman terkait mata kuliah dan dosen..."
+              ref={commentInputRef}
               required
               value={body}
             />
           </label>
+          <div className="grid gap-2">
+            <label className="text-sm font-medium text-slate-700" htmlFor="comment-files">Lampiran (opsional)</label>
+            <input
+              accept="image/jpeg,image/png,image/gif,image/webp,application/pdf"
+              className="block w-full text-sm text-slate-700 file:mr-3 file:rounded-md file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:font-semibold file:text-blue-700 hover:file:bg-blue-100"
+              id="comment-files"
+              multiple
+              onChange={handleFileChange}
+              ref={fileInputRef}
+              type="file"
+            />
+            <p className="text-xs text-slate-500">Maksimal 3 berkas: gambar hingga 2 MB atau PDF hingga 5 MB per berkas.</p>
+            {files.length > 0 && (
+              <ul className="grid gap-1 text-xs text-slate-600">
+                {files.map((file, index) => (
+                  <li className="flex items-center justify-between gap-2" key={`${file.name}-${file.lastModified}-${index}`}>
+                    <span>{file.name} · {(file.size / (1024 * 1024)).toFixed(2)} MB</span>
+                    <Button
+                      aria-label={`Hapus lampiran ${file.name}`}
+                      onClick={() => {
+                        setFiles((current) => current.filter((_, fileIndex) => fileIndex !== index));
+                        setAttachmentError("");
+                      }}
+                      variant="secondary"
+                    >
+                      Hapus
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
           <p className="text-xs text-slate-500">{body.length}/5000 karakter</p>
-          <Button className="w-fit" disabled={saving || !body.trim()} type="submit">
-            {saving ? "Mengirim..." : "Kirim komentar"}
+          <Button className="w-fit" disabled={saving || !body.trim() || Boolean(attachmentError)} type="submit">
+            {saving ? "Mengirim..." : replyTarget ? "Kirim balasan" : "Kirim komentar"}
           </Button>
         </form>
       </Card>
+
+      <Modal open={deleteTarget !== null} title="Hapus komentar" onClose={() => setDeleteTarget(null)}>
+        <div className="grid gap-4">
+          <p className="text-sm text-slate-700">
+            Komentar akan dihapus. Jika komentar memiliki balasan, penanda komentar dihapus akan tetap terlihat.
+          </p>
+          {actionError && <ErrorBox message={actionError} />}
+          <Button
+            disabled={busyCommentId !== ""}
+            onClick={() => void deleteComment()}
+            variant="danger"
+          >
+            {busyCommentId ? "Menghapus..." : "Hapus komentar"}
+          </Button>
+        </div>
+      </Modal>
     </main>
   );
 }
