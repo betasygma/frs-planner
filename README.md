@@ -34,8 +34,8 @@ A course registration (FRS) planner for Informatics students at Institut Teknolo
 | Grades, IPS, IPK | Available | Summary and grade CRUD |
 | Study map and eligibility | Available | Available |
 | Schedule search | Available | Search, filters, pagination, scheme and discussion actions |
-| Schedule schemes | Available | Create/list schemes and add classes from Schedule |
-| Discussions and attachments | Available | List, search, thread view, and comments |
+| Schedule schemes | Available | Create, rename, duplicate, delete, add/remove classes, weekly grid, SKS total |
+| Discussions and attachments | Available | Paginated list, replies, comment editing/deletion, attachment upload/download |
 | Schedule import and publication | Available | Publication only |
 | Admin create, edit, delete of classes | Not yet | Not yet |
 
