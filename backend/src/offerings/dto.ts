@@ -1,6 +1,6 @@
 import { Transform } from "class-transformer";
 import { IsEnum, IsInt, IsOptional, IsString, Max, Min } from "class-validator";
-import { Day, Program } from "@prisma/client";
+import { CourseType, Day, Program } from "@prisma/client";
 
 export class OfferingQueryDto {
   @IsOptional()
@@ -31,6 +31,17 @@ export class OfferingQueryDto {
   @IsOptional()
   @IsString()
   course?: string;
+
+  @IsOptional()
+  @Transform(({ value }) => Number(value))
+  @IsInt()
+  @Min(1)
+  @Max(8)
+  semester?: number;
+
+  @IsOptional()
+  @IsEnum(CourseType)
+  type?: CourseType;
 
   @IsOptional()
   @IsString()

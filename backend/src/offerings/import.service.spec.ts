@@ -150,4 +150,34 @@ describe("Schedule CSV import", () => {
 
     expect(result.issues).toHaveLength(2);
   });
+
+  it("does not apply time changes through CSV imports", async () => {
+    const csv = [
+      "day,start_time,end_time,course_alias,program,class_name,language,lecturer_codes,room",
+      "Senin,07:00,10:00,KKA,IF,B,ID,CF,IF-101",
+    ].join("\n");
+    const prisma = {
+      term: { findFirst: jest.fn().mockResolvedValue({ id: "term-1" }) },
+      courseAlias: {
+        findUnique: jest.fn().mockResolvedValue({ courseId: "course-1", course: { sks: 3 } }),
+      },
+      classOffering: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: "offering-1",
+          endMin: 570,
+          room: "IF-101",
+          language: "ID",
+        }),
+        update: jest.fn(),
+      },
+    };
+    const service = new ImportService(prisma as never);
+    const result = await service.importFile({
+      originalname: "schedule.csv",
+      buffer: Buffer.from(csv),
+    } as never, false);
+
+    expect(result.issues[0].message).toContain("Change class times");
+    expect(prisma.classOffering.update).not.toHaveBeenCalled();
+  });
 });

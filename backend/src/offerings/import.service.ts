@@ -168,6 +168,14 @@ export class ImportService {
         include: { lecturers: true, meetings: true },
       });
 
+      if (existing && existing.endMin !== endMin) {
+        issues.push({
+          line: row.line,
+          message: "Change class times through offering CRUD, not CSV import",
+        });
+        continue;
+      }
+
       if (dryRun) {
         if (!existing) created += 1;
         else if (
@@ -220,18 +228,11 @@ export class ImportService {
         });
         created += 1;
       } else {
-        const changed =
-          existing.endMin !== endMin ||
-          existing.room !== row.room ||
-          existing.language !== row.language;
+        const changed = existing.room !== row.room || existing.language !== row.language;
         if (changed) {
           await this.prisma.classOffering.update({
             where: { id: existing.id },
-            data: { endMin, room: row.room, language: row.language },
-          });
-          await this.prisma.meeting.deleteMany({ where: { offeringId: existing.id } });
-          await this.prisma.meeting.create({
-            data: { offeringId: existing.id, day, startMin, endMin, room: row.room },
+            data: { room: row.room, language: row.language },
           });
           await this.prisma.scheduleChange.create({
             data: {

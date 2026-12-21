@@ -32,13 +32,29 @@ export class OfferingService {
       ...(query.day ? { day: query.day } : {}),
       ...(query.program ? { program: query.program } : {}),
       ...(query.language ? { language: query.language } : {}),
+      ...(query.semester || query.type
+        ? {
+            course: {
+              ...(query.semester ? { semester: query.semester } : {}),
+              ...(query.type ? { type: query.type } : {}),
+            },
+          }
+        : {}),
       ...(query.course ? { courseId: query.course } : {}),
-      ...(eligibleIds ? { courseId: { in: [...eligibleIds] } } : {}),
+      ...(eligibleIds || query.course
+        ? {
+            courseId: {
+              ...(query.course ? { equals: query.course } : {}),
+              ...(eligibleIds ? { in: [...eligibleIds] } : {}),
+            },
+          }
+        : {}),
       ...(query.search
         ? {
             OR: [
               { course: { name: { contains: query.search, mode: "insensitive" } } },
               { course: { code: { contains: query.search, mode: "insensitive" } } },
+              { course: { aliases: { some: { alias: { contains: query.search, mode: "insensitive" } } } } },
               { lecturers: { some: { lecturer: { name: { contains: query.search, mode: "insensitive" } } } } },
               { lecturers: { some: { lecturer: { code: { contains: query.search, mode: "insensitive" } } } } },
             ],

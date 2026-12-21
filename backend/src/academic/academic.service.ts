@@ -7,6 +7,7 @@ import {
   calculateCurrentSemester,
   calculateSksLimit,
   calculateWeightedAverage,
+  compareTerm,
   departmentSks,
   earnedSks,
   getEligibilityReasons,
@@ -37,11 +38,6 @@ export interface StudyCourse {
 @Injectable()
 export class AcademicService {
   constructor(private readonly prisma: PrismaService) {}
-
-  private termBefore(year: number, term: TermType): { year: number; term: TermType } {
-    if (term === "GASAL") return { year: year - 1, term: "GENAP" };
-    return { year, term: "GASAL" };
-  }
 
   private async getActiveTerm() {
     return this.prisma.term.findFirst({
@@ -167,11 +163,24 @@ export class AcademicService {
       };
     }
 
-    const previous = this.termBefore(activeTerm.year, activeTerm.type);
     const previousAttempts = attempts.filter(
-      (attempt) => attempt.year === previous.year && attempt.term === previous.term,
+      (attempt) => compareTerm(attempt.year, attempt.term, activeTerm.year, activeTerm.type) < 0,
     );
-    const ips = previousAttempts.length > 0 ? calculateWeightedAverage(previousAttempts) : 0;
+    const latestPreviousTerm = previousAttempts.reduce<{
+      year: number;
+      term: TermType;
+    } | null>((latest, attempt) => {
+      if (!latest || compareTerm(attempt.year, attempt.term, latest.year, latest.term) > 0) {
+        return { year: attempt.year, term: attempt.term };
+      }
+      return latest;
+    }, null);
+    const latestPreviousAttempts = latestPreviousTerm
+      ? previousAttempts.filter(
+          (attempt) => attempt.year === latestPreviousTerm.year && attempt.term === latestPreviousTerm.term,
+        )
+      : [];
+    const ips = latestPreviousAttempts.length > 0 ? calculateWeightedAverage(latestPreviousAttempts) : 0;
 
     let currentSemester = 1;
     if (user?.entryYear && user.entryTerm) {
@@ -188,7 +197,7 @@ export class AcademicService {
       ipk: calculateWeightedAverage(latestAttempts(attempts)),
       earnedSks: earnedSks(attempts),
       currentSemester,
-      sksLimit: calculateSksLimit(currentSemester, previousAttempts.length > 0 ? ips : null),
+      sksLimit: calculateSksLimit(currentSemester, latestPreviousAttempts.length > 0 ? ips : null),
       activeTerm: { id: activeTerm.id, year: activeTerm.year, type: activeTerm.type },
     };
   }

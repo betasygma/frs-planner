@@ -1,6 +1,19 @@
 import { Injectable, Logger } from "@nestjs/common";
 import * as nodemailer from "nodemailer";
 
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (character) => {
+    const entities: Record<string, string> = {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      "\"": "&quot;",
+      "'": "&#39;",
+    };
+    return entities[character];
+  });
+}
+
 @Injectable()
 export class MailService {
   private readonly logger = new Logger(MailService.name);
@@ -38,6 +51,8 @@ export class MailService {
     const transporter = this.createTransporter();
     const scheduleUrl = `${process.env.FRONTEND_URL ?? "http://localhost:5173"}/schedule`;
     const text = `${message}\n\nPerubahan jadwal:\n${changes.map((change) => `- ${change}`).join("\n")}\n\nLihat jadwal: ${scheduleUrl}`;
+    const safeMessage = escapeHtml(message);
+    const safeChanges = changes.map(escapeHtml);
 
     try {
       await transporter.sendMail({
@@ -45,7 +60,7 @@ export class MailService {
         to: email,
         subject: "Perubahan jadwal FRS Planner",
         text,
-        html: `<p>${message}</p><h3>Perubahan jadwal</h3><ul>${changes.map((change) => `<li>${change}</li>`).join("")}</ul><p><a href="${scheduleUrl}">Lihat jadwal</a></p>`,
+        html: `<p>${safeMessage}</p><h3>Perubahan jadwal</h3><ul>${safeChanges.map((change) => `<li>${change}</li>`).join("")}</ul><p><a href="${scheduleUrl}">Lihat jadwal</a></p>`,
       });
     } catch (error) {
       this.logger.error(`Schedule publication email could not be sent to ${email}: ${String(error)}`);

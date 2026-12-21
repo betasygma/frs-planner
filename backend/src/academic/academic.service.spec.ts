@@ -22,7 +22,7 @@ describe("AcademicService", () => {
           {
             courseId: "course-1",
             grade: "A",
-            year: 2025,
+            year: 2024,
             term: "GENAP",
             course: {
               sks: 3,
@@ -46,6 +46,48 @@ describe("AcademicService", () => {
     expect(summary.earnedSks).toBe(3);
     expect(summary.ipk).toBe(4);
     expect(summary.currentSemester).toBe(5);
+  });
+
+  it("uses the latest recorded term before the active term for IPS", async () => {
+    const prisma = {
+      user: {
+        findUnique: jest.fn().mockResolvedValue({
+          entryYear: 2024,
+          entryTerm: "GASAL",
+          religion: "ISLAM",
+        }),
+      },
+      term: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: "term-active",
+          year: 2026,
+          type: "GASAL",
+        }),
+      },
+      gradeRecord: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            courseId: "course-old",
+            grade: "E",
+            year: 2024,
+            term: "GENAP",
+            course: { sks: 3, isDepartmental: true, name: "Old", code: "OLD", semester: 2, minSemester: 0, maxSemester: null, minSks: 0, minDeptSks: 0, religion: null },
+          },
+          {
+            courseId: "course-recent",
+            grade: "A",
+            year: 2025,
+            term: "GASAL",
+            course: { sks: 3, isDepartmental: true, name: "Recent", code: "NEW", semester: 2, minSemester: 0, maxSemester: null, minSks: 0, minDeptSks: 0, religion: null },
+          },
+        ]),
+      },
+    };
+    const service = new AcademicService(prisma as never);
+
+    const summary = await service.getSummary("student-1");
+
+    expect(summary.ips).toBe(4);
   });
 
   it("returns a study-map row for seeded courses", async () => {
