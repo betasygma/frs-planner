@@ -1,5 +1,7 @@
 import {
+  useEffect,
   useId,
+  useRef,
   type ButtonHTMLAttributes,
   type InputHTMLAttributes,
   type PropsWithChildren,
@@ -121,5 +123,122 @@ export function ErrorBox({ message }: { message: string }) {
     <div role="alert" className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
       {message}
     </div>
+  );
+}
+
+type BadgeTone = "neutral" | "success" | "warning" | "danger";
+
+const badgeTones: Record<BadgeTone, string> = {
+  neutral: "bg-slate-100 text-slate-700",
+  success: "bg-green-100 text-green-800",
+  warning: "bg-amber-100 text-amber-800",
+  danger: "bg-red-100 text-red-800",
+};
+
+export function Badge({
+  children,
+  tone = "neutral",
+}: PropsWithChildren<{ tone?: BadgeTone }>) {
+  return (
+    <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${badgeTones[tone]}`}>
+      {children}
+    </span>
+  );
+}
+
+export function Table({
+  children,
+  className = "",
+}: PropsWithChildren<{ className?: string }>) {
+  return (
+    <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+      <table className={`w-full border-collapse text-left text-sm ${className}`}>
+        {children}
+      </table>
+    </div>
+  );
+}
+
+export function EmptyState({
+  title,
+  description,
+  children,
+}: PropsWithChildren<{ title: string; description: string }>) {
+  return (
+    <section className="rounded-lg border border-dashed border-slate-300 bg-white px-6 py-10 text-center">
+      <h2 className="text-lg font-semibold text-slate-800">{title}</h2>
+      <p className="mt-2 text-sm text-slate-600">{description}</p>
+      {children && <div className="mt-5">{children}</div>}
+    </section>
+  );
+}
+
+export function Toast({
+  message,
+  onDismiss,
+}: {
+  message: string;
+  onDismiss: () => void;
+}) {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="flex items-start justify-between gap-4 rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800"
+    >
+      <span>{message}</span>
+      <button
+        type="button"
+        className="font-semibold hover:text-green-950"
+        aria-label="Tutup pemberitahuan"
+        onClick={onDismiss}
+      >
+        ×
+      </button>
+    </div>
+  );
+}
+
+export function Modal({
+  open,
+  title,
+  onClose,
+  children,
+}: PropsWithChildren<{
+  open: boolean;
+  title: string;
+  onClose: () => void;
+}>) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (open && !dialog.open) dialog.showModal();
+    if (!open && dialog.open) dialog.close();
+  }, [open]);
+
+  return (
+    <dialog
+      ref={dialogRef}
+      aria-labelledby={titleId}
+      className="m-auto max-h-[90vh] w-[calc(100%-2rem)] max-w-xl overflow-y-auto rounded-xl border-0 bg-transparent p-0 backdrop:bg-slate-950/40"
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <section className="rounded-xl bg-white p-6 shadow-xl">
+        <header className="mb-5 flex items-center justify-between gap-4">
+          <h2 id={titleId} className="text-xl font-bold text-slate-900">{title}</h2>
+          <Button variant="secondary" onClick={onClose}>Tutup</Button>
+        </header>
+        {children}
+      </section>
+    </dialog>
   );
 }
