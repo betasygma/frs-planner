@@ -131,4 +131,8 @@ describe("App", () => {
       .set("Authorization", "Bearer invalid")
       .expect(401);
   });
+
+  it("rejects grade access without a token", async () => {
+    await request(app.getHttpServer()).get("/api/grades").expect(401);
+  });
 });

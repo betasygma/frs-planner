@@ -1,0 +1,289 @@
+import { ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import { Grade, TermType } from "@prisma/client";
+import { PrismaService } from "../prisma/prisma.service";
+import { AuthenticatedRequest } from "../auth/jwt-auth.guard";
+import { AttemptInput, AcademicSummary, LockedReason } from "./academic.types";
+import {
+  calculateCurrentSemester,
+  calculateSksLimit,
+  calculateWeightedAverage,
+  departmentSks,
+  earnedSks,
+  getEligibilityReasons,
+  isFailed,
+  isMastered,
+  isPassed,
+  isWeak,
+  latestAttempts,
+} from "./academic.rules";
+import { CreateGradeDto, UpdateGradeDto } from "./dto";
+
+export interface StudyCourse {
+  id: string;
+  code: string;
+  name: string;
+  sks: number;
+  semester: number;
+  type: "CORE" | "ELECTIVE";
+  prerequisites: string[];
+  unlocks: string[];
+  offeredThisTerm: boolean;
+  status: "PASSED" | "WEAK" | "FAILED" | "NOT_TAKEN" | "ELIGIBLE" | "LOCKED";
+  grade: Grade | null;
+  reasons: LockedReason[];
+  warning: string | null;
+}
+
+@Injectable()
+export class AcademicService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  private termBefore(year: number, term: TermType): { year: number; term: TermType } {
+    if (term === "GASAL") return { year: year - 1, term: "GENAP" };
+    return { year, term: "GASAL" };
+  }
+
+  private async getActiveTerm() {
+    return this.prisma.term.findFirst({
+      where: { isActive: true },
+      orderBy: [{ year: "desc" }, { type: "desc" }],
+    });
+  }
+
+  private async getAttempts(userId: string): Promise<AttemptInput[]> {
+    const grades = await this.prisma.gradeRecord.findMany({
+      where: { userId },
+      include: { course: true },
+    });
+    return grades.map((grade) => ({
+      courseId: grade.courseId,
+      courseSks: grade.course.sks,
+      grade: grade.grade,
+      year: grade.year,
+      term: grade.term,
+      isDepartmental: grade.course.isDepartmental,
+      courseName: grade.course.name,
+      courseCode: grade.course.code,
+      courseSemester: grade.course.semester,
+      minSemester: grade.course.minSemester,
+      maxSemester: grade.course.maxSemester,
+      minSks: grade.course.minSks,
+      minDeptSks: grade.course.minDeptSks,
+      religion: grade.course.religion,
+    }));
+  }
+
+  async getGrades(userId: string) {
+    return this.prisma.gradeRecord.findMany({
+      where: { userId },
+      include: { course: { select: { id: true, code: true, name: true, sks: true } } },
+      orderBy: [{ year: "desc" }, { term: "desc" }, { course: { code: "asc" } }],
+    });
+  }
+
+  async createGrade(userId: string, dto: CreateGradeDto) {
+    const course = await this.prisma.course.findUnique({ where: { id: dto.courseId } });
+    if (!course) throw new NotFoundException("Course not found");
+
+    const existing = await this.prisma.gradeRecord.findUnique({
+      where: {
+        userId_courseId_year_term: {
+          userId,
+          courseId: dto.courseId,
+          year: dto.year,
+          term: dto.term,
+        },
+      },
+    });
+    if (existing) throw new ConflictException("One attempt is allowed per course per term");
+
+    return this.prisma.gradeRecord.create({
+      data: { userId, ...dto },
+      include: { course: { select: { id: true, code: true, name: true, sks: true } } },
+    });
+  }
+
+  async updateGrade(userId: string, gradeId: string, dto: UpdateGradeDto) {
+    const grade = await this.prisma.gradeRecord.findFirst({
+      where: { id: gradeId, userId },
+      include: { course: { select: { id: true, code: true, name: true, sks: true } } },
+    });
+    if (!grade) throw new NotFoundException("Grade not found");
+
+    const courseId = dto.courseId ?? grade.courseId;
+    if (dto.courseId) {
+      const course = await this.prisma.course.findUnique({ where: { id: dto.courseId } });
+      if (!course) throw new NotFoundException("Course not found");
+    }
+
+    const existing = await this.prisma.gradeRecord.findFirst({
+      where: {
+        userId,
+        courseId,
+        year: dto.year,
+        term: dto.term,
+        id: { not: gradeId },
+      },
+    });
+    if (existing) throw new ConflictException("One attempt is allowed per course per term");
+
+    return this.prisma.gradeRecord.update({
+      where: { id: gradeId },
+      data: {
+        courseId,
+        grade: dto.grade,
+        year: dto.year,
+        term: dto.term,
+      },
+      include: { course: { select: { id: true, code: true, name: true, sks: true } } },
+    });
+  }
+
+  async deleteGrade(userId: string, gradeId: string): Promise<{ id: string }> {
+    const grade = await this.prisma.gradeRecord.findFirst({ where: { id: gradeId, userId } });
+    if (!grade) throw new NotFoundException("Grade not found");
+    await this.prisma.gradeRecord.delete({ where: { id: gradeId } });
+    return { id: gradeId };
+  }
+
+  async getSummary(userId: string): Promise<AcademicSummary> {
+    const [user, activeTerm, attempts] = await Promise.all([
+      this.prisma.user.findUnique({
+        where: { id: userId },
+        select: { entryYear: true, entryTerm: true, religion: true },
+      }),
+      this.getActiveTerm(),
+      this.getAttempts(userId),
+    ]);
+
+    if (!activeTerm) {
+      return {
+        ips: 0,
+        ipk: calculateWeightedAverage(latestAttempts(attempts)),
+        earnedSks: earnedSks(attempts),
+        currentSemester: 1,
+        sksLimit: 20,
+        activeTerm: null,
+      };
+    }
+
+    const previous = this.termBefore(activeTerm.year, activeTerm.type);
+    const previousAttempts = attempts.filter(
+      (attempt) => attempt.year === previous.year && attempt.term === previous.term,
+    );
+    const ips = previousAttempts.length > 0 ? calculateWeightedAverage(previousAttempts) : 0;
+
+    let currentSemester = 1;
+    if (user?.entryYear && user.entryTerm) {
+      currentSemester = calculateCurrentSemester(
+        user.entryYear,
+        user.entryTerm,
+        activeTerm.year,
+        activeTerm.type,
+      );
+    }
+
+    return {
+      ips,
+      ipk: calculateWeightedAverage(latestAttempts(attempts)),
+      earnedSks: earnedSks(attempts),
+      currentSemester,
+      sksLimit: calculateSksLimit(currentSemester, previousAttempts.length > 0 ? ips : null),
+      activeTerm: { id: activeTerm.id, year: activeTerm.year, type: activeTerm.type },
+    };
+  }
+
+  async getStudyMap(userId: string): Promise<{ data: StudyCourse[] }> {
+    const [user, activeTerm, attempts] = await Promise.all([
+      this.prisma.user.findUnique({
+        where: { id: userId },
+        select: { entryYear: true, entryTerm: true, religion: true },
+      }),
+      this.getActiveTerm(),
+      this.getAttempts(userId),
+    ]);
+    const courses = await this.prisma.course.findMany({
+      include: {
+        prerequisites: { select: { prereqId: true } },
+        prerequisiteFor: { select: { courseId: true } },
+        offerings: {
+          where: { deletedAt: null },
+          select: { id: true, termId: true },
+        },
+      },
+      orderBy: [{ semester: "asc" }, { code: "asc" }],
+    });
+
+    const activeYear = activeTerm?.year ?? 2026;
+    const activeType = activeTerm?.type ?? "GASAL";
+    const currentSemester = user?.entryYear && user.entryTerm
+      ? calculateCurrentSemester(user.entryYear, user.entryTerm, activeYear, activeType)
+      : 1;
+    const earned = earnedSks(attempts);
+    const departmental = departmentSks(attempts);
+
+    const data = courses.map((course): StudyCourse => {
+      const latest = latestAttempts(attempts).find((attempt) => attempt.courseId === course.id);
+      const prerequisiteIds = course.prerequisites.map((prerequisite) => prerequisite.prereqId);
+      const courseAttempt: AttemptInput = {
+        courseId: course.id,
+        courseSks: course.sks,
+        grade: latest?.grade ?? "E",
+        year: 0,
+        term: activeType,
+        isDepartmental: course.isDepartmental,
+        courseName: course.name,
+        courseCode: course.code,
+        courseSemester: course.semester,
+        minSemester: course.minSemester,
+        maxSemester: course.maxSemester,
+        minSks: course.minSks,
+        minDeptSks: course.minDeptSks,
+        religion: course.religion,
+      };
+      const reasons = getEligibilityReasons(
+        courseAttempt,
+        attempts,
+        prerequisiteIds,
+        user?.religion ?? null,
+        activeYear,
+        activeType,
+        currentSemester,
+        earned,
+        departmental,
+      );
+
+      let status: StudyCourse["status"] = "NOT_TAKEN";
+      if (latest) {
+        if (isMastered(latest.grade)) status = "PASSED";
+        else if (isWeak(latest.grade)) status = "WEAK";
+        else if (isFailed(latest.grade)) status = "FAILED";
+      }
+      if (status === "NOT_TAKEN" || status === "WEAK" || status === "FAILED") {
+        status = reasons.length === 0 ? "ELIGIBLE" : "LOCKED";
+      }
+
+      return {
+        id: course.id,
+        code: course.code,
+        name: course.name,
+        sks: course.sks,
+        semester: course.semester,
+        type: course.type,
+        prerequisites: prerequisiteIds.map((id) => courses.find((item) => item.id === id)?.code ?? id),
+        unlocks: course.prerequisiteFor.map((item) => courses.find((candidate) => candidate.id === item.courseId)?.code ?? item.courseId),
+        offeredThisTerm: activeTerm
+          ? course.offerings.some((offering) => offering.termId === activeTerm.id)
+          : false,
+        status,
+        grade: latest?.grade ?? null,
+        reasons,
+        warning: course.name === "Proposal Tugas Akhir" && currentSemester === 6
+          ? "Jika Proposal TA diambil semester 6, Tugas Akhir harus diambil semester 7."
+          : null,
+      };
+    });
+
+    return { data };
+  }
+}
