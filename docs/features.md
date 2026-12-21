@@ -89,5 +89,5 @@ Common: list endpoints accept `page` (default 1), `limit` (default 20, max 100) 
 - Local development uses Mailpit.
 
 ## Testing (P0)
-Jest, Supertest, `@nestjs/testing`, separate test database cleaned in `beforeEach`. Coverage at least 70% (`pnpm test:cov`).
+Jest, Supertest, `@nestjs/testing`, separate test database cleaned in `beforeEach`. Coverage at least 90% for statements, functions, and lines (`pnpm test:cov`).
 Must cover: register/verify/login/refresh; 401 and 403; CRUD success, 400 and 404; SKS limit boundaries (2.49, 2.50, 3.00, 3.50); prerequisite and gate rules; clash (overlap and touching times); upload type and size; owner vs non-owner; search, filter, pagination; one full flow register → grades → scheme → comment with file.
