@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { apiRequest } from "../api/client";
 
 interface Thread {
@@ -39,10 +40,15 @@ export function DiscussionsPage() {
       {!loading && threads.length === 0 && <p>Belum ada diskusi.</p>}
       <div className="scheme-grid">
         {threads.map((thread) => (
-          <article className="scheme-card" key={thread.id}>
+          <Link
+            className="scheme-card rounded-lg text-slate-900 no-underline outline-none transition-shadow hover:shadow-md focus-visible:ring-2 focus-visible:ring-blue-500"
+            key={thread.id}
+            to={`/discussions/${thread.id}`}
+          >
             <strong>{thread.course.code} · {thread.course.name}</strong>
             <span>Aktivitas terakhir: {new Date(thread.latestActivity).toLocaleString("id-ID")}</span>
-          </article>
+            <span className="font-semibold text-blue-700">Buka diskusi</span>
+          </Link>
         ))}
       </div>
     </main>

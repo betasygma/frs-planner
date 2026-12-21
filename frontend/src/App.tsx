@@ -8,6 +8,7 @@ import { StudyMapPage } from "./pages/StudyMapPage";
 import { SchedulePage } from "./pages/SchedulePage";
 import { SchemesPage } from "./pages/SchemesPage";
 import { DiscussionsPage } from "./pages/DiscussionsPage";
+import { DiscussionThreadPage } from "./pages/DiscussionThreadPage";
 import { AdminPage } from "./pages/AdminPage";
 import { LoginPage } from "./pages/LoginPage";
 import { RegisterPage } from "./pages/RegisterPage";
@@ -40,6 +41,7 @@ function AppRoutes() {
             <Route path="/academic/study-map" element={<StudyMapPage />} />
             <Route path="/schedule" element={<SchedulePage />} />
             <Route path="/schemes" element={<SchemesPage />} />
+            <Route path="/discussions/:threadId" element={<DiscussionThreadPage />} />
             <Route path="/discussions" element={<DiscussionsPage />} />
             <Route element={<RequireAdmin />}>
               <Route path="/admin" element={<AdminPage />} />
