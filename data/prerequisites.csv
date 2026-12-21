@@ -1,0 +1,50 @@
+prereq_code,course_code,min_grade,logic_group,comment
+SM234101,SM234201,D,AND,Kalkulus 1 -> Kalkulus 2
+SM234201,EF234304,D,AND,Kalkulus 2 -> Teori Graf
+SM234201,EF234305,D,AND,Kalkulus 2 -> Matematika Diskrit
+SM234201,EF234403,D,AND,Kalkulus 2 -> Otomata
+EF234305,EF234402,D,AND,Matematika Diskrit -> Probabilitas dan Statistik
+EF234402,EF234503,D,AND,Probabilitas dan Statistik -> Pemodelan dan Simulasi
+EF234402,EF234708,D,AND,Probabilitas dan Statistik -> Analisis Data Multivariat
+EF234503,EF234609,D,AND,Pemodelan dan Simulasi -> Simulasi Sistem Dinamis
+EF234503,EF234610,D,AND,Pemodelan dan Simulasi -> Simulasi Berbasis Agen
+EF234503,EF234709,D,AND,Pemodelan dan Simulasi -> Simulasi Berorientasi Objek
+EF234101,EF234201,D,AND,Dasar Pemrograman -> Struktur Data
+EF234201,EF234302,D,AND,Struktur Data -> Pemrograman Berorientasi Objek
+EF234201,EK234201,D,AND,Struktur Data -> Konsep Kecerdasan Artifisial
+EF234201,EF234405,D,AND,Struktur Data -> Perancangan dan Analisis Algoritma
+EF234302,EF234501,D,AND,Pemrograman Berorientasi Objek -> Pemrograman Berbasis Kerangka Kerja
+EF234302,EF234504,D,AND,Pemrograman Berorientasi Objek -> Grafika Komputer
+EF234302,EF234601,D,AND,Pemrograman Berorientasi Objek -> Pemrograman Perangkat Bergerak
+EF234302,EF234602,D,AND,Pemrograman Berorientasi Objek -> Interaksi Manusia dan Komputer
+EF234504,EF234711,D,AND,Grafika Komputer -> Realitas X
+EK234201,EF234406,D,AND,Konsep Kecerdasan Artifisial -> Pembelajaran Mesin
+EF234406,EF234517,D,AND,Pembelajaran Mesin -> Pengolahan Citra dan Visi Komputer
+EF234406,EF234518,D,AND,Pembelajaran Mesin -> Penambangan Data
+EF234406,EF234619,D,AND,Pembelajaran Mesin -> Pemelajaran Mendalam
+EF234405,EF234706,D,AND,Perancangan dan Analisis Algoritma -> Pemrograman Pengolahan Sinyal
+EF234102,EF234202,D,AND,Sistem Digital -> Sistem Operasi
+EF234102,EF234203,D,AND,Sistem Digital -> Organisasi Komputer
+EF234202,EF234303,D,AND,Sistem Operasi -> Jaringan Komputer
+EF234202,EF234607,D,AND,Sistem Operasi -> Keamanan Aplikasi
+EF234203,EF234607,D,AND,Organisasi Komputer -> Keamanan Aplikasi
+EF234303,EF234401,D,AND,Jaringan Komputer -> Pemrograman Jaringan
+EF234303,EF234502,D,AND,Jaringan Komputer -> Keamanan Informasi
+EF234303,EF234506,D,AND,Jaringan Komputer -> Teknologi Antar Jaringan
+EF234303,EF234507,D,AND,Jaringan Komputer -> Jaringan Nirkabel
+EF234303,EF234604,D,AND,Jaringan Komputer -> Komputasi Bergerak
+EF234303,EF234606,D,AND,Jaringan Komputer -> Keamanan Jaringan
+EF234303,EF234625,D,AND,Jaringan Komputer -> Komputasi Pervasif dan Jaringan Sensor
+EF234401,EF234705,D,AND,Pemrograman Jaringan -> Forensik Digital
+EF234103,EF234204,D,AND,Aljabar Linier -> Komputasi Numerik
+EF234104,EF234301,D,AND,Sistem Basis Data -> Pemrograman Web
+EF234301,EF234608,D,AND,Pemrograman Web -> Pemrograman Berbasis Antarmuka
+EF234104,EF234404,D,AND,Sistem Basis Data -> Manajemen Basis Data
+EF234404,EF234505,D,AND,Manajemen Basis Data -> Rekayasa Sistem Berbasis Pengetahuan
+EF234404,EF234615,D,AND,Manajemen Basis Data -> Audit Sistem
+EF234307,ER234301,D,AND,Konsep Pengembangan Perangkat Lunak -> Perancangan Perangkat Lunak
+ER234301,ER234503,D,AND,Perancangan Perangkat Lunak -> Kualitas Perangkat Lunak
+ER234301,ER234402,D,AND,Perancangan Perangkat Lunak -> Konstruksi Perangkat Lunak
+ER234301,ER234505,D,AND,Perancangan Perangkat Lunak -> Evolusi Perangkat Lunak
+ER234301,ER234403,D,AND,Perancangan Perangkat Lunak -> Arsitektur Perangkat Lunak
+EF234702,EF234801,D,AND,Proposal Tugas Akhir -> Tugas Akhir

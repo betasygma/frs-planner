@@ -1,0 +1,304 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  STUDENT
+  ADMIN
+}
+
+enum Religion {
+  ISLAM
+  KRISTEN
+  KATOLIK
+  HINDU
+  BUDDHA
+  KHONGHUCU
+}
+
+enum TermType {
+  GASAL
+  GENAP
+}
+
+enum Grade {
+  A
+  AB
+  B
+  BC
+  C
+  D
+  E
+}
+
+enum CourseType {
+  CORE
+  ELECTIVE
+}
+
+enum Program {
+  IF
+  RPL
+  RKA
+  ALL
+}
+
+enum Day {
+  SENIN
+  SELASA
+  RABU
+  KAMIS
+  JUMAT
+  SABTU
+}
+
+enum ChangeType {
+  CREATED
+  UPDATED
+  DELETED
+}
+
+model User {
+  id              String    @id @default(uuid())
+  email           String    @unique
+  nrp             String?   @unique
+  name            String
+  passwordHash    String
+  role            Role      @default(STUDENT)
+  religion        Religion?
+  entryYear       Int?
+  entryTerm       TermType?
+  emailVerifiedAt DateTime?
+  subscribed      Boolean   @default(false)
+  createdAt       DateTime  @default(now())
+  authTokens      AuthToken[]
+  grades          GradeRecord[]
+  schemes         Scheme[]
+  threads         Thread[]
+  comments        Comment[]
+  publications    Publication[]
+}
+
+model AuthToken {
+  id        String    @id @default(uuid())
+  userId    String
+  kind      String
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, kind])
+}
+
+model Term {
+  id          String    @id @default(uuid())
+  year        Int
+  type        TermType
+  isActive    Boolean   @default(false)
+  offerings   ClassOffering[]
+  schemes     Scheme[]
+  publications Publication[]
+  @@unique([year, type])
+}
+
+model Course {
+  id             String          @id @default(uuid())
+  code           String          @unique
+  name           String
+  sks            Int
+  semester       Int
+  type           CourseType
+  program        Program         @default(IF)
+  minSemester    Int             @default(0)
+  maxSemester    Int?
+  minSks         Int             @default(0)
+  minDeptSks     Int             @default(0)
+  isDepartmental Boolean         @default(true)
+  religion       Religion?
+  aliases        CourseAlias[]
+  prerequisites  Prerequisite[]  @relation("CoursePrerequisites")
+  prerequisiteFor Prerequisite[] @relation("PrerequisiteCourses")
+  offerings      ClassOffering[]
+  grades         GradeRecord[]
+  threads        Thread[]
+}
+
+model Prerequisite {
+  courseId String
+  prereqId String
+  course   Course @relation("CoursePrerequisites", fields: [courseId], references: [id], onDelete: Cascade)
+  prereq   Course @relation("PrerequisiteCourses", fields: [prereqId], references: [id], onDelete: Cascade)
+  @@id([courseId, prereqId])
+  @@index([prereqId])
+}
+
+model CourseAlias {
+  id       String  @id @default(uuid())
+  alias    String
+  program  Program
+  courseId String
+  course   Course  @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  @@unique([alias, program])
+  @@index([courseId])
+}
+
+model Lecturer {
+  id         String              @id @default(uuid())
+  code       String              @unique
+  name       String
+  offerings  OfferingLecturer[]
+}
+
+model ClassOffering {
+  id          String              @id @default(uuid())
+  termId      String
+  courseId    String
+  program     Program             @default(IF)
+  className   String
+  language    String              @default("ID")
+  sks         Int
+  day         Day
+  startMin    Int
+  endMin      Int
+  room        String
+  lecturerKey String
+  deletedAt   DateTime?
+  updatedAt   DateTime            @updatedAt
+  term        Term                @relation(fields: [termId], references: [id], onDelete: Restrict)
+  course      Course              @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  meetings    Meeting[]
+  lecturers   OfferingLecturer[]
+  schemeItems SchemeItem[]
+  changes     ScheduleChange[]
+  @@unique([termId, courseId, className, day, startMin])
+  @@index([termId, courseId])
+}
+
+model Meeting {
+  id         String        @id @default(uuid())
+  offeringId String
+  day        Day
+  startMin   Int
+  endMin     Int
+  room       String
+  offering   ClassOffering @relation(fields: [offeringId], references: [id], onDelete: Cascade)
+  @@index([offeringId])
+}
+
+model OfferingLecturer {
+  offeringId String
+  lecturerId String
+  offering   ClassOffering @relation(fields: [offeringId], references: [id], onDelete: Cascade)
+  lecturer   Lecturer      @relation(fields: [lecturerId], references: [id], onDelete: Restrict)
+  @@id([offeringId, lecturerId])
+  @@index([lecturerId])
+}
+
+model GradeRecord {
+  id       String   @id @default(uuid())
+  userId   String
+  courseId String
+  grade    Grade
+  year     Int
+  term     TermType
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course   Course   @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  @@unique([userId, courseId, year, term])
+  @@index([courseId])
+}
+
+model Scheme {
+  id        String       @id @default(uuid())
+  userId    String
+  termId    String
+  name      String
+  createdAt DateTime     @default(now())
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  term      Term         @relation(fields: [termId], references: [id], onDelete: Restrict)
+  items     SchemeItem[]
+  @@unique([userId, termId, name])
+  @@index([termId])
+}
+
+model SchemeItem {
+  schemeId   String
+  offeringId String
+  scheme     Scheme        @relation(fields: [schemeId], references: [id], onDelete: Cascade)
+  offering   ClassOffering @relation(fields: [offeringId], references: [id], onDelete: Restrict)
+  @@id([schemeId, offeringId])
+  @@index([offeringId])
+}
+
+model Thread {
+  id          String    @id @default(uuid())
+  courseId    String
+  lecturerKey String
+  createdById String
+  createdAt   DateTime  @default(now())
+  course      Course    @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  createdBy   User      @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  comments    Comment[]
+  @@unique([courseId, lecturerKey])
+  @@index([createdById])
+}
+
+model Comment {
+  id           String       @id @default(uuid())
+  threadId     String
+  authorId     String
+  rootId       String?
+  replyToId    String?
+  body         String
+  editedAt     DateTime?
+  deletedAt    DateTime?
+  hiddenAt     DateTime?
+  hiddenReason String?
+  createdAt    DateTime     @default(now())
+  thread       Thread       @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  author       User         @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  root         Comment?     @relation("CommentReplies", fields: [rootId], references: [id], onDelete: NoAction)
+  replies      Comment[]    @relation("CommentReplies")
+  replyTo      Comment?     @relation("CommentQuote", fields: [replyToId], references: [id], onDelete: SetNull)
+  quotedBy     Comment[]    @relation("CommentQuote")
+  attachments  Attachment[]
+  @@index([threadId, createdAt])
+  @@index([authorId])
+}
+
+model Attachment {
+  id           String  @id @default(uuid())
+  commentId    String
+  storedName   String  @unique
+  originalName String
+  mimeType     String
+  size         Int
+  comment      Comment @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  @@index([commentId])
+}
+
+model Publication {
+  id        String   @id @default(uuid())
+  termId    String
+  message   String
+  createdBy String
+  createdAt DateTime @default(now())
+  term      Term     @relation(fields: [termId], references: [id], onDelete: Restrict)
+  creator   User     @relation(fields: [createdBy], references: [id], onDelete: Restrict)
+  @@index([termId])
+}
+
+model ScheduleChange {
+  id            String       @id @default(uuid())
+  offeringId    String
+  type          ChangeType
+  summary       String
+  publicationId String?
+  createdAt     DateTime     @default(now())
+  offering      ClassOffering @relation(fields: [offeringId], references: [id], onDelete: Cascade)
+  @@index([publicationId])
+}
