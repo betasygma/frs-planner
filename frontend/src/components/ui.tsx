@@ -6,7 +6,7 @@ import {
   type InputHTMLAttributes,
   type PropsWithChildren,
   type SelectHTMLAttributes,
-  type TextareaHTMLAttributes,
+  type ComponentPropsWithRef,
 } from "react";
 
 type ButtonVariant = "primary" | "secondary" | "danger";
@@ -278,7 +278,7 @@ export function Modal({
   );
 }
 
-interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
+interface TextareaProps extends ComponentPropsWithRef<"textarea"> {
   label: string;
   error?: string;
 }

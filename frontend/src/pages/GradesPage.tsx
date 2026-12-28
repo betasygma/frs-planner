@@ -435,7 +435,7 @@ export function GradesPage() {
         confirmLabel="Hapus nilai"
         busyLabel="Menghapus..."
         busy={isDeleting}
-        error={deleteError}
+        error={deleteError ?? undefined}
         onConfirm={() => void deleteGrade()}
         onClose={() => setDeleteTarget(null)}
       >
