@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "r
 import { Link, useParams } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { ApiRequestError, apiBlob, apiRequest } from "../api/client";
+import { HideCommentModal } from "../components/HideCommentModal";
 import { Badge, Button, Card, EmptyState, ErrorBox, Modal, Spinner, Toast } from "../components/ui";
 
 interface ThreadAttachment {
@@ -20,6 +21,7 @@ interface ThreadComment {
   replyToId: string | null;
   deletedAt: string | null;
   hiddenAt: string | null;
+  hiddenReason?: string | null;
   author: { id: string; name: string };
   attachments: ThreadAttachment[];
 }
@@ -96,6 +98,7 @@ export function DiscussionThreadPage() {
   const [toast, setToast] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<ThreadComment | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const [hideTarget, setHideTarget] = useState<ThreadComment | null>(null);
   const commentInputRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -240,6 +243,8 @@ export function DiscussionThreadPage() {
     commentInputRef.current?.focus();
   }
 
+  const isAdmin = user?.role === "ADMIN";
+
   if (loading) {
     return <main className="page"><Spinner label="Memuat diskusi..." /></main>;
   }
@@ -335,6 +340,9 @@ export function DiscussionThreadPage() {
                 ) : (
                   <>
                     <p className="whitespace-pre-wrap break-words text-sm text-slate-700">{comment.body}</p>
+                    {comment.hiddenReason && (isAdmin || comment.author.id === user?.id) && (
+                      <p className="text-xs text-slate-600">Alasan: {comment.hiddenReason}</p>
+                    )}
                     {comment.editedAt && <span className="text-xs text-slate-500">diedit</span>}
                     {comment.attachments.length > 0 && (
                       <ul className="flex flex-wrap gap-2">
@@ -356,6 +364,11 @@ export function DiscussionThreadPage() {
                         <Button disabled={saving || busyCommentId !== ""} onClick={() => beginReply(comment)} variant="secondary">
                           Balas
                         </Button>
+                        {isAdmin && (
+                          <Button disabled={saving || busyCommentId !== ""} onClick={() => setHideTarget(comment)} variant="secondary">
+                            Sembunyikan
+                          </Button>
+                        )}
                         {ownComment && (
                           <>
                             <Button disabled={saving || busyCommentId !== ""} onClick={() => beginEdit(comment)} variant="secondary">
@@ -448,6 +461,17 @@ export function DiscussionThreadPage() {
           </Button>
         </form>
       </Card>
+
+      <HideCommentModal
+        commentId={hideTarget?.id ?? null}
+        onClose={() => setHideTarget(null)}
+        onHidden={() => {
+          setReplyTarget((current) => (current?.id === hideTarget?.id ? null : current));
+          setHideTarget(null);
+          setToast("Komentar disembunyikan.");
+          reload();
+        }}
+      />
 
       <Modal open={deleteTarget !== null} title="Hapus komentar" onClose={() => setDeleteTarget(null)}>
         <div className="grid gap-4">
