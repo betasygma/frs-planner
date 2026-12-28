@@ -180,4 +180,61 @@ describe("Schedule CSV import", () => {
     expect(result.issues[0].message).toContain("Change class times");
     expect(prisma.classOffering.update).not.toHaveBeenCalled();
   });
+
+  describe("existing class", () => {
+    const header = "day,start_time,end_time,course_alias,program,class_name,language,lecturer_codes,room";
+
+    async function run(line: string, dryRun: boolean, meetingRoom = "IF-101") {
+      const update = jest.fn();
+      const prisma = {
+        term: { findFirst: jest.fn().mockResolvedValue({ id: "term-1" }) },
+        courseAlias: {
+          findUnique: jest.fn().mockResolvedValue({ courseId: "course-1", course: { code: "IF1", sks: 3 } }),
+        },
+        classOffering: {
+          findUnique: jest.fn().mockResolvedValue({
+            id: "offering-1",
+            endMin: 570,
+            room: "IF-101",
+            language: "ID",
+            lecturers: [{ lecturerId: "l-1", lecturer: { code: "CF" } }],
+            meetings: [{ day: "SENIN", startMin: 420, room: meetingRoom }],
+          }),
+          update,
+        },
+        lecturer: {
+          upsert: jest.fn(({ where }: { where: { code: string } }) => Promise.resolve({ id: `id-${where.code}` })),
+        },
+      };
+      const result = await new ImportService(prisma as never).importFile(
+        { originalname: "s.csv", buffer: Buffer.from(`${header}\n${line}`) } as never,
+        dryRun,
+      );
+      return { result, update };
+    }
+
+    it("counts a lecturer change in dry run without writing", async () => {
+      const { result, update } = await run("Senin,07:00,09:30,KKA,IF,B,ID,DA,IF-101", true);
+      expect(result.updated).toBe(1);
+      expect(update).not.toHaveBeenCalled();
+    });
+
+    it("updates lecturerKey and records the lecturer change", async () => {
+      const { update } = await run("Senin,07:00,09:30,KKA,IF,B,ID,DA,IF-101", false);
+      const { data } = update.mock.calls[0][0];
+      expect(data.lecturerKey).toBe("id-DA");
+      expect(data.changes.create.summary).toContain("dosen DA");
+    });
+
+    it("repairs a stale meeting room", async () => {
+      const { update } = await run("Senin,07:00,09:30,KKA,IF,B,ID,CF,IF-101", false, "IF-999");
+      expect(update.mock.calls[0][0].data.meetings.updateMany.data.room).toBe("IF-101");
+    });
+
+    it("skips writes when nothing changed", async () => {
+      const { result, update } = await run("Senin,07:00,09:30,KKA,IF,B,ID,CF,IF-101", false);
+      expect(result.unchanged).toBe(1);
+      expect(update).not.toHaveBeenCalled();
+    });
+  });
 });

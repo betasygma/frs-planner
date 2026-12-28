@@ -165,7 +165,7 @@ export class ImportService {
             startMin,
           },
         },
-        include: { lecturers: true, meetings: true },
+        include: { lecturers: { include: { lecturer: true } }, meetings: true },
       });
 
       if (existing && existing.endMin !== endMin) {
@@ -176,19 +176,32 @@ export class ImportService {
         continue;
       }
 
+      const codes = [...new Set(row.lecturerCodes)].sort();
+
+      // Dry run dan commit memakai daftar perubahan yang sama.
+      const diffs: string[] = [];
+      if (existing) {
+        const roomChanged = existing.room !== row.room || existing.meetings.some(
+          (meeting) => meeting.day === day && meeting.startMin === startMin && meeting.room !== row.room,
+        );
+        const currentCodes = existing.lecturers.map((item) => item.lecturer.code).sort();
+        if (roomChanged) diffs.push(`ruang ${row.room}`);
+        if (existing.language !== row.language) diffs.push(`bahasa ${row.language}`);
+        if (currentCodes.join(";") !== codes.join(";")) diffs.push(`dosen ${codes.join(", ") || "belum ditentukan"}`);
+      }
+
+      if (existing && diffs.length === 0) {
+        unchanged += 1;
+        continue;
+      }
       if (dryRun) {
-        if (!existing) created += 1;
-        else if (
-          existing.endMin !== endMin ||
-          existing.room !== row.room ||
-          existing.language !== row.language
-        ) updated += 1;
-        else unchanged += 1;
+        if (existing) updated += 1;
+        else created += 1;
         continue;
       }
 
       const lecturers = [];
-      for (const code of row.lecturerCodes) {
+      for (const code of codes) {
         lecturers.push(await this.prisma.lecturer.upsert({
           where: { code },
           update: {},
@@ -228,28 +241,24 @@ export class ImportService {
         });
         created += 1;
       } else {
-        const changed = existing.room !== row.room || existing.language !== row.language;
-        if (changed) {
-          await this.prisma.classOffering.update({
-            where: { id: existing.id },
-            data: { room: row.room, language: row.language },
-          });
-          await this.prisma.scheduleChange.create({
-            data: {
-              offeringId: existing.id,
-              type: ChangeType.UPDATED,
-              summary: `Kelas ${alias.course.code} ${row.className} diperbarui menjadi ${row.day} ${row.startTime}-${row.endTime}, ruang ${row.room}.`,
+        const lecturerIds = lecturers.map((lecturer) => lecturer.id).sort();
+        await this.prisma.classOffering.update({
+          where: { id: existing.id },
+          data: {
+            room: row.room,
+            language: row.language,
+            lecturerKey: lecturerIds.join("+"),
+            meetings: { updateMany: { where: { day, startMin }, data: { room: row.room } } },
+            lecturers: { deleteMany: {}, create: lecturerIds.map((lecturerId) => ({ lecturerId })) },
+            changes: {
+              create: {
+                type: ChangeType.UPDATED,
+                summary: `Kelas ${alias.course.code} ${row.className} (${row.day} ${row.startTime}-${row.endTime}) diperbarui: ${diffs.join("; ")}.`,
+              },
             },
-          });
-          updated += 1;
-        } else {
-          unchanged += 1;
-        }
-
-        await this.prisma.offeringLecturer.deleteMany({ where: { offeringId: existing.id } });
-        await this.prisma.offeringLecturer.createMany({
-          data: lecturers.map((lecturer) => ({ offeringId: existing.id, lecturerId: lecturer.id })),
+          },
         });
+        updated += 1;
       }
     }
 
