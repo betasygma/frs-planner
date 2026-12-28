@@ -1,6 +1,6 @@
 # Improvement Log: UI/UX FRS Planner
 
-Versi: 0.4 (Tahap 1 selesai di kode)
+Versi: 0.5 (Tahap 2 selesai: audit fitur)
 Basis: commit `be57f98`
 Acuan desain: `docs/ui-spec.md` versi 2.1. `features.md` mengikat sebagai batas minimum.
 
@@ -82,7 +82,7 @@ Warna aksen dan netral tidak diubah: tidak ada temuan yang menuntutnya. Tanpa de
 
 ## Selisih dengan `features.md`
 
-Wajib dipenuhi (diputuskan di 0.4). Daftar ini belum tentu lengkap; audit penuh ada di tahap 2.
+Wajib dipenuhi. Hasil audit penuh (bug B1 sampai B5, kekurangan G1 sampai G6) ada di `docs/features-audit.md`.
 
 | ID | `features.md` meminta | Kondisi sekarang |
 | --- | --- | --- |
@@ -100,32 +100,18 @@ Urutan mengikuti dampak. Bila waktu terbatas, berhenti setelah tahap 3.
 
 | Tahap | Cakupan | Temuan | Status |
 | --- | --- | --- | --- |
-| 0 | Persetujuan spec dan keputusan `features.md` | | Selesai |
-| 1 | Sesi, muat ulang, toast | P0-1, P0-2, P0-3 | Selesai, menunggu uji dengan backend asli |
-| 2 | Audit seluruh `features.md` terhadap kode | G1 sampai G3 dan temuan baru | Berikutnya |
-| 3 | Modal | P0-4 | Belum |
-| 4 | CRUD admin (backend dan UI, dengan test) | G3 | Belum |
-| 5 | Jadwal dan seluruh filter | P1-1 sampai P1-4, G1 | Belum |
-| 6 | Panel samping diskusi | G2 | Belum |
-| 7 | Skema, Peta Studi, Nilai di ponsel | P1-5 sampai P1-7 | Belum |
-| 8 | Pesan error | P1-8 | Belum |
-| 9 | Preflight, ukuran sentuh, navigasi, konsistensi | P2-1 sampai P2-7 | Belum |
-
-## Catatan Tahap 1
-
-- `client.ts`: saat 401, refresh satu kali lalu ulangi. Permintaan serentak berbagi satu refresh; antar-tab bergiliran lewat Web Locks. Gangguan jaringan atau 500 saat refresh tidak mengeluarkan pengguna. Jika tab lain sudah masuk dengan akun berbeda, sesi tab ini diakhiri.
-- Muat ulang tidak lagi mengganti halaman dengan spinner (Nilai, Skema, utas Diskusi, Admin Kelas dan Publikasi).
-- Toast melayang, hilang setelah 5 detik. P0-3 dimajukan karena tanpa ini notifikasi jadi tidak terlihat begitu posisi gulir dipertahankan.
-- Bug tambahan yang ditemukan dan diperbaiki: setelah masuk ulang, pengguna mendarat di Nilai, bukan halaman asal.
-- Diuji: build frontend dan 14 skenario di Chromium 375px dengan server tiruan bercookie sekali pakai.
-
-Belum terpenuhi atau belum diuji:
-
-- Backend asli belum dijalankan.
-- Tab Admin hanya lolos build, belum diuji di browser.
-- Tombol aksi belum dinonaktifkan selama muat ulang (diminta spec), agar fokus bisa kembali dari modal.
-- Pesan error aksi masih di atas halaman dan bisa berada di luar layar.
-- Tanpa Web Locks (misalnya akses lewat HTTP di alamat IP), dua tab yang refresh bersamaan masih bisa membuat satu tab keluar.
+| 0 | Persetujuan spec | | Selesai |
+| 1 | Sesi, muat ulang, toast | P0-1, P0-2, P0-3 | Diterapkan; uji backend asli belum dikonfirmasi |
+| 2 | Audit `features.md` | | Selesai |
+| 3 | Bug aturan bisnis, dengan test | B1 sampai B5 | Berikutnya |
+| 4 | CRUD admin (backend dan UI) | G3, G5 | Belum |
+| 5 | Modal | P0-4 | Belum |
+| 6 | Jadwal dan seluruh filter | P1-1 sampai P1-4, G1 | Belum |
+| 7 | Panel samping diskusi | G2 | Belum |
+| 8 | Skema, Peta Studi, Nilai di ponsel | P1-5 sampai P1-7, G4 | Belum |
+| 9 | Pagination endpoint | G6 | Belum |
+| 10 | Pesan error | P1-8 | Belum |
+| 11 | Preflight, ukuran sentuh, navigasi, konsistensi | P2-1 sampai P2-7 | Belum |
 
 Halaman Diskusi dan Admin belum diaudit di browser. Audit dulu sebelum menambah pekerjaan visual di sana.
 
@@ -145,6 +131,14 @@ Halaman Diskusi dan Admin belum diaudit di browser. Audit dulu sebelum menambah 
 - Build baseline berhasil dengan dependensi yang dipasang lewat npm, bukan lockfile pnpm.
 
 ## Riwayat dan saran commit
+
+### 0.5: Audit `features.md`
+
+Tidak ada perubahan kode.
+
+```bash
+git commit -m "docs: audit features.md against the code"
+```
 
 ### 0.4: Tahap 1
 
