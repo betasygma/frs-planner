@@ -34,10 +34,10 @@ A course registration (FRS) planner for Informatics students at Institut Teknolo
 | Grades, IPS, IPK | Available | Summary and grade CRUD |
 | Study map and eligibility | Available | Available |
 | Schedule search | Available | Search, filters, pagination, scheme and discussion actions |
-| Schedule schemes | Available | Create, rename, duplicate, delete, add/remove classes, weekly grid, SKS total |
-| Discussions and attachments | Available | Paginated list, replies, comment editing/deletion, attachment upload/download |
-| Schedule import and publication | Available | Publication only |
-| Admin create, edit, delete of classes | Not yet | Not yet |
+| Schedule import and publication | Available | Import (preview, then save) and publication |
+| Admin create, edit, delete of classes | Available | Available |
+| Comment moderation | Available | Hide button on the thread page |
+| Email subscription | Available | Toggle on the schedule page |
 
 ## Requirements and setup
 
@@ -95,10 +95,10 @@ pnpm start:dev
 > Tests may clear data. Check that `TEST_DATABASE_URL` points to the test database on port `5433`.
 
 ```bash
-pnpm test
-pnpm test:e2e
-pnpm test:cov
-pnpm build
+pnpm test        # unit tests
+pnpm test:e2e    # API flows: auth, class admin, scheme status, subscription, hidden attachments
+pnpm test:cov    # coverage
+pnpm build       # backend and frontend
 ```
 
 ## Troubleshooting
@@ -136,7 +136,14 @@ Design documents: [overview](docs/project-overview.md), [features](docs/features
 
 ## Limitations
 
-- Full schedule filtering, complete scheme editing, discussion details and attachments, and class administration still lack complete web workflows.
+- Administrators cannot create, edit, or delete courses, prerequisites, aliases, lecturers, or terms. This data comes from the seed and CSV import.
+- Class administration has no room or lecturer clash check, and an edited class keeps exactly one meeting.
+- Importing a CSV always targets the active term. Creating new classes through import is not atomic.
+- Re-running the seed can overwrite admin changes.
+- Moderation happens thread by thread. There is no comment report feature, no list of comments for admins, and hidden comments cannot be restored.
+- Email subscription is global, not per term.
+- Publication emails are sent one by one within the request, and changes are marked as published before sending finishes. This is fine for a local demo, not for production.
+- A scheme flagged "Perlu ditinjau" is confirmed by removing and re-adding the class, which clash, SKS, and eligibility rules can reject.
 - Only the S1 Informatics curriculum is supported.
 - The application runs locally and has no production deployment.
 
