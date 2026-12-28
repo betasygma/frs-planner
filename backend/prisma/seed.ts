@@ -82,12 +82,14 @@ async function seed(): Promise<void> {
       name: "Administrator",
       role: "ADMIN",
       passwordHash: await bcrypt.hash(adminPassword, 12),
+      emailVerifiedAt: new Date(),
     },
     create: {
       email: adminEmail,
       name: "Administrator",
       role: "ADMIN",
       passwordHash: await bcrypt.hash(adminPassword, 12),
+      emailVerifiedAt: new Date(),
     },
   });
 
