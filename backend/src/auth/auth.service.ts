@@ -181,10 +181,10 @@ export class AuthService {
     return { message: "Logged out" };
   }
 
-  async me(userId: string): Promise<{ id: string; name: string; email: string; role: "STUDENT" | "ADMIN"; religion: string | null }> {
+  async me(userId: string): Promise<{ id: string; name: string; email: string; role: "STUDENT" | "ADMIN"; religion: string | null; subscribed: boolean }> {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { id: true, name: true, email: true, role: true, religion: true },
+      select: { id: true, name: true, email: true, role: true, religion: true, subscribed: true },
     });
     if (!user) throw new UnauthorizedException();
     return user;

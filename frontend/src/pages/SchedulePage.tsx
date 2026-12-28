@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { apiRequest } from "../api/client";
+import { useAuth } from "../auth/AuthContext";
+import { SubscriptionToggle } from "../components/SubscriptionToggle";
 import { schemeErrorMessage } from "../lib/schemeErrorMessage";
 import {
   Badge,
@@ -68,6 +70,7 @@ function messageOf(error: unknown, fallback: string): string {
 
 export function SchedulePage() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [items, setItems] = useState<Offering[]>([]);
   const [search, setSearch] = useState("");
   const [day, setDay] = useState("");
@@ -186,7 +189,8 @@ export function SchedulePage() {
 
       {notice && <Toast message={notice} onDismiss={() => setNotice("")} />}
       {discussionError && <ErrorBox message={discussionError} />}
-
+      {user?.role === "STUDENT" && <SubscriptionToggle />}
+      
       <section aria-label="Filter jadwal" className="grid gap-4 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4">
         <Input
           label="Cari mata kuliah atau dosen"
