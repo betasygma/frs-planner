@@ -168,6 +168,11 @@ export class ImportService {
         include: { lecturers: { include: { lecturer: true } }, meetings: true },
       });
 
+      if (existing?.deletedAt) {
+        issues.push({ line: row.line, message: "Class was deleted; recreate it through offering CRUD" });
+        continue;
+      }
+
       if (existing && existing.endMin !== endMin) {
         issues.push({
           line: row.line,
