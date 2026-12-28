@@ -1,39 +1,89 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { apiRequest } from "../api/client";
+import { Button, EmptyState, ErrorBox, Select, Spinner } from "../components/ui";
+import { ImportTab } from "./admin/ImportTab";
+import { OfferingsTab } from "./admin/OfferingsTab";
+import { PublicationTab } from "./admin/PublicationTab";
+import { messageOf, termLabel, type Term } from "./admin/shared";
+
+const TABS = [
+  { id: "kelas", label: "Kelas" },
+  { id: "impor", label: "Impor" },
+  { id: "publikasi", label: "Publikasi" },
+] as const;
 
 export function AdminPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tab = TABS.find((item) => item.id === searchParams.get("tab"))?.id ?? "kelas";
+  const [terms, setTerms] = useState<Term[]>([]);
   const [termId, setTermId] = useState("");
-  const [message, setMessage] = useState("");
-  const [result, setResult] = useState("");
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
 
-  async function publish(): Promise<void> {
-    if (!termId.trim() || !message.trim()) {
-      setError("Term dan pesan wajib diisi.");
-      return;
-    }
-    try {
-      setError("");
-      const response = await apiRequest<{ recipientCount: number; changeCount: number }>("/admin/publications", {
-        method: "POST",
-        body: JSON.stringify({ termId: termId.trim(), message: message.trim() }),
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError("");
+    apiRequest<Term[]>("/admin/terms")
+      .then((response) => {
+        if (!active) return;
+        setTerms(response);
+        setTermId((response.find((term) => term.isActive) ?? response[0])?.id ?? "");
+      })
+      .catch((requestError: unknown) => {
+        if (active) setError(messageOf(requestError, "Gagal memuat term."));
+      })
+      .finally(() => {
+        if (active) setLoading(false);
       });
-      setResult(`${response.changeCount} perubahan dipublikasikan kepada ${response.recipientCount} penerima.`);
-    } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : "Gagal memublikasikan.");
-    }
-  }
+    return () => {
+      active = false;
+    };
+  }, [reloadKey]);
 
   return (
-    <main className="page">
-      <h1>Publikasi Jadwal</h1>
-      {error && <p className="error">{error}</p>}
-      {result && <p>{result}</p>}
-      <div className="scheme-create">
-        <input value={termId} onChange={(event) => setTermId(event.target.value)} placeholder="Term ID" />
-        <input value={message} onChange={(event) => setMessage(event.target.value)} placeholder="Pesan perubahan" />
-        <button type="button" onClick={() => void publish()}>Publikasikan</button>
-      </div>
+    <main className="page grid gap-4">
+      <h1 className="m-0 text-2xl font-bold">Admin</h1>
+
+      <nav aria-label="Menu admin" className="flex gap-2 border-b border-slate-200 pb-2">
+        {TABS.map((item) => (
+          <Button
+            key={item.id}
+            variant={tab === item.id ? "primary" : "secondary"}
+            aria-current={tab === item.id ? "page" : undefined}
+            onClick={() => setSearchParams({ tab: item.id })}
+          >
+            {item.label}
+          </Button>
+        ))}
+      </nav>
+
+      {loading ? (
+        <Spinner label="Memuat term..." />
+      ) : error ? (
+        <div className="grid justify-items-start gap-3">
+          <ErrorBox message={error} />
+          <Button variant="secondary" onClick={() => setReloadKey((key) => key + 1)}>Coba lagi</Button>
+        </div>
+      ) : tab === "impor" ? (
+        <ImportTab />
+      ) : !termId ? (
+        <EmptyState title="Belum ada term" description="Jalankan seed database terlebih dahulu." />
+      ) : (
+        <>
+          <div className="w-full sm:w-64">
+            <Select label="Term" value={termId} onChange={(event) => setTermId(event.target.value)}>
+              {terms.map((term) => <option key={term.id} value={term.id}>{termLabel(term)}</option>)}
+            </Select>
+          </div>
+          {/* key: ganti term mengosongkan state tab. */}
+          {tab === "kelas"
+            ? <OfferingsTab key={termId} termId={termId} />
+            : <PublicationTab key={termId} termId={termId} />}
+        </>
+      )}
     </main>
   );
 }
