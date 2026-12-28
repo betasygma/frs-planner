@@ -209,4 +209,33 @@ describe("SchemeService", () => {
       duplicateService.addItem("student-1", "scheme-1", "offering-2"),
     ).rejects.toMatchObject({ status: 409 });
   });
+
+  it.each([
+    ["marks a class changed after it was added as outdated", "2026-12-02", "OUTDATED"],
+    ["ignores a change made before the class was added", "2026-11-30", "OK"],
+  ])("%s", async (_title, changedAt, expected) => {
+    const changed = scheme({
+      items: [{
+        offeringId: "offering-1",
+        addedAt: new Date("2026-12-01"),
+        offering: {
+          id: "offering-1",
+          deletedAt: null,
+          courseId: "course-1",
+          course: { id: "course-1", name: "Course" },
+          className: "A",
+          day: "SENIN",
+          startMin: 420,
+          endMin: 570,
+          meetings: [],
+          room: "IF-101",
+          changes: [{ createdAt: new Date(changedAt), summary: "Ruang diganti." }],
+        },
+      }],
+    });
+    const prisma = { scheme: { findUnique: jest.fn().mockResolvedValue(changed) } };
+    const result = await new SchemeService(prisma as never, {} as never).findOne("student-1", "scheme-1");
+
+    expect(result.status).toBe(expected);
+  });
 });

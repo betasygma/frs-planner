@@ -228,6 +228,7 @@ model Scheme {
 model SchemeItem {
   schemeId   String
   offeringId String
+  addedAt    DateTime      @default(now())
   scheme     Scheme        @relation(fields: [schemeId], references: [id], onDelete: Cascade)
   offering   ClassOffering @relation(fields: [offeringId], references: [id], onDelete: Restrict)
   @@id([schemeId, offeringId])

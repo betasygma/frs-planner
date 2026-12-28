@@ -230,6 +230,7 @@ export class AcademicService {
       : 1;
     const earned = earnedSks(attempts);
     const departmental = departmentSks(attempts);
+    const courseNames = new Map(courses.map((course) => [course.id, course.name]));
 
     const data = courses.map((course): StudyCourse => {
       const latest = latestAttempts(attempts).find((attempt) => attempt.courseId === course.id);
@@ -260,6 +261,7 @@ export class AcademicService {
         currentSemester,
         earned,
         departmental,
+        courseNames,
       );
 
       let status: StudyCourse["status"] = "NOT_TAKEN";

@@ -108,6 +108,7 @@ export function getEligibilityReasons(
   currentSemester: number,
   earned: number,
   departmental: number,
+  courseNames?: Map<string, string>,
 ): LockedReason[] {
   const reasons: LockedReason[] = [];
   const latest = latestAttempts(attempts).find((attempt) => attempt.courseId === course.courseId);
@@ -117,7 +118,7 @@ export function getEligibilityReasons(
 
   for (const prereqId of prerequisiteAttempts(attempts, prerequisiteIds, activeYear, activeTerm)) {
     const prerequisite = attempts.find((attempt) => attempt.courseId === prereqId);
-    const name = prerequisite?.courseName ?? "Mata kuliah prasyarat";
+    const name = courseNames?.get(prereqId) ?? prerequisite?.courseName ?? "Mata kuliah prasyarat";
     reasons.push({ code: "PREREQUISITE", message: `${name} belum lulus pada term sebelumnya.` });
   }
 

@@ -80,7 +80,7 @@ function meetingsFor(item: SchemeItem): SchemeMeeting[] {
 
 function statusLabel(status: SchemeStatus): string {
   if (status === "CONFLICT") return "Bentrok";
-  if (status === "OUTDATED") return "Kelas dihapus";
+  if (status === "OUTDATED") return "Perlu ditinjau";
   return "Tidak bentrok";
 }
 

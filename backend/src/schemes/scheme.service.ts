@@ -5,10 +5,26 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from "@nestjs/common";
+import { ChangeType, Prisma } from "@prisma/client";
 import { AcademicService } from "../academic/academic.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { CreateSchemeDto, RenameSchemeDto } from "./dto";
 import { findClash, MeetingTime } from "./scheme.rules";
+
+const schemeInclude = {
+  term: true,
+  items: {
+    include: {
+      offering: {
+        include: {
+          course: true,
+          meetings: true,
+          changes: { where: { type: ChangeType.UPDATED }, orderBy: { createdAt: "desc" } },
+        },
+      },
+    },
+  },
+} satisfies Prisma.SchemeInclude;
 
 @Injectable()
 export class SchemeService {
@@ -20,19 +36,7 @@ export class SchemeService {
   private async findOwnedScheme(userId: string, schemeId: string) {
     const scheme = await this.prisma.scheme.findUnique({
       where: { id: schemeId },
-      include: {
-        items: {
-          include: {
-            offering: {
-              include: {
-                course: true,
-                meetings: true,
-              },
-            },
-          },
-        },
-        term: true,
-      },
+      include: schemeInclude,
     });
     if (!scheme) throw new NotFoundException("Scheme not found");
     if (scheme.userId !== userId) throw new ForbiddenException();
@@ -78,6 +82,15 @@ export class SchemeService {
         reason: `Bentrok dengan ${clash.courseName} (${clash.className}).`,
       };
     }
+    for (const item of scheme.items) {
+      const change = (item.offering.changes ?? []).find((entry) => entry.createdAt > item.addedAt);
+      if (change) {
+        return {
+          status: "OUTDATED" as const,
+          reason: `Kelas berubah sejak ditambahkan: ${change.summary} Hapus lalu tambahkan lagi untuk mengonfirmasi.`,
+        };
+      }
+    }
     return { status: "OK" as const, reason: null };
   }
 
@@ -106,14 +119,7 @@ export class SchemeService {
   async findAll(userId: string) {
     const schemes = await this.prisma.scheme.findMany({
       where: { userId },
-      include: {
-        term: true,
-        items: {
-          include: {
-            offering: { include: { course: true, meetings: true } },
-          },
-        },
-      },
+      include: schemeInclude,
       orderBy: { createdAt: "desc" },
     });
     return Promise.all(schemes.map((scheme) => this.serialize(userId, scheme)));
@@ -131,7 +137,7 @@ export class SchemeService {
     try {
       const scheme = await this.prisma.scheme.create({
         data: { userId, termId: term.id, name: dto.name },
-        include: { term: true, items: { include: { offering: { include: { course: true, meetings: true } } } } },
+        include: schemeInclude,
       });
       return this.serialize(userId, scheme);
     } catch {
@@ -168,10 +174,11 @@ export class SchemeService {
         termId: owned.termId,
         name,
         items: {
-          create: owned.items.map((item) => ({ offeringId: item.offeringId })),
+          // addedAt disalin agar salinan tidak menghapus status OUTDATED.
+          create: owned.items.map((item) => ({ offeringId: item.offeringId, addedAt: item.addedAt })),
         },
       },
-      include: { term: true, items: { include: { offering: { include: { course: true, meetings: true } } } } },
+      include: schemeInclude,
     });
     return this.serialize(userId, copy);
   }
