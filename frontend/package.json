@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "dev": "vite --config vite.config.ts",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build --config vite.config.ts",
     "preview": "vite preview"
   },
   "dependencies": {
