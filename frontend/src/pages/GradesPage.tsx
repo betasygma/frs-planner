@@ -7,6 +7,7 @@ import {
   EmptyState,
   ErrorBox,
   Input,
+  RefreshIndicator,
   Modal,
   ConfirmModal,
   Select,
@@ -107,6 +108,7 @@ export function GradesPage() {
   const [courses, setCourses] = useState<Course[]>([]);
   const [summary, setSummary] = useState<Summary | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [hasLoaded, setHasLoaded] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [editingGrade, setEditingGrade] = useState<Grade | null>(null);
@@ -131,6 +133,7 @@ export function GradesPage() {
       setGrades(gradeRows);
       setSummary(summaryData);
       setCourses(studyMap.data);
+      setHasLoaded(true);
     } catch (error) {
       setLoadError(requestErrorMessage(error));
     } finally {
@@ -247,11 +250,11 @@ export function GradesPage() {
     }
   }
 
-  if (isLoading) {
+  if (isLoading && !hasLoaded) {
     return <main className="page"><Spinner label="Memuat nilai akademik..." /></main>;
   }
 
-  if (loadError) {
+  if (loadError && !hasLoaded) {
     return (
       <main className="page grid gap-4">
         <h1 className="text-2xl font-bold text-slate-900">Nilai Akademik</h1>
@@ -275,6 +278,13 @@ export function GradesPage() {
         <Button onClick={openCreateForm}>Tambah nilai</Button>
       </header>
 
+      <RefreshIndicator active={isLoading} />
+      {loadError && (
+        <div className="grid justify-items-start gap-3">
+          <ErrorBox message={loadError} />
+          <Button variant="secondary" onClick={() => void loadData()}>Coba lagi</Button>
+        </div>
+      )}
       {successMessage && (
         <Toast message={successMessage} onDismiss={() => setSuccessMessage(null)} />
       )}

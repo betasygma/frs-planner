@@ -27,11 +27,54 @@ export function setUnauthorizedHandler(handler: (() => void) | null): () => void
   };
 }
 
-async function requestError(response: Response, path: string): Promise<ApiRequestError> {
-  const body = (await response.json().catch(() => null)) as ApiError | null;
-  if (response.status === 401 && path !== "/auth/refresh") {
-    unauthorizedHandler?.();
+// Endpoint yang 401-nya berarti kredensial salah, bukan token akses kedaluwarsa.
+const NO_REFRESH = new Set(["/auth/login", "/auth/register", "/auth/verify", "/auth/refresh"]);
+
+let refreshPromise: Promise<string> | null = null;
+
+function subjectOf(token: string): string | null {
+  try {
+    const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    return (JSON.parse(atob(payload)) as { sub?: string }).sub ?? null;
+  } catch {
+    return null;
   }
+}
+
+async function requestRefresh(): Promise<string> {
+  const response = await fetch("/api/auth/refresh", {
+    method: "POST",
+    headers: { Accept: "application/json" },
+    credentials: "include",
+  });
+  if (!response.ok) throw await requestError(response);
+  return ((await response.json()) as { accessToken: string }).accessToken;
+}
+
+/**
+ * Token refresh hanya sekali pakai. Permintaan serentak berbagi satu panggilan,
+ * dan Web Locks (bila tersedia) membuat antar-tab bergiliran.
+ */
+export function refreshAccessToken(): Promise<string> {
+  refreshPromise ??= (async () => {
+    const previous = accessToken;
+    const token = navigator.locks
+      ? await navigator.locks.request("frs-auth-refresh", requestRefresh)
+      : await requestRefresh();
+    // Tab lain bisa sudah masuk dengan akun berbeda; jangan lanjutkan memakai akun itu.
+    if (previous && subjectOf(previous) !== subjectOf(token)) {
+      throw new ApiRequestError("Sesi berganti akun. Silakan masuk lagi.", 401);
+    }
+    accessToken = token;
+    return token;
+  })().finally(() => {
+    refreshPromise = null;
+  });
+  return refreshPromise;
+}
+
+async function requestError(response: Response): Promise<ApiRequestError> {
+  const body = (await response.json().catch(() => null)) as ApiError | null;
   const message = Array.isArray(body?.message)
     ? body.message.join(" ")
     : body?.message;
@@ -39,6 +82,30 @@ async function requestError(response: Response, path: string): Promise<ApiReques
     message ?? `Permintaan gagal (${response.status})`,
     response.status,
   );
+}
+
+async function send(path: string, options: RequestInit, headers: Headers): Promise<Response> {
+  const attempt = (token: string | null) => {
+    if (token) headers.set("Authorization", `Bearer ${token}`);
+    return fetch(`/api${path}`, { ...options, headers, credentials: "include" });
+  };
+
+  const usedToken = accessToken;
+  let response = await attempt(usedToken);
+  if (response.status === 401 && !NO_REFRESH.has(path)) {
+    try {
+      // Bila token sudah diganti oleh permintaan lain, cukup ulangi dengan token itu.
+      const token = accessToken && accessToken !== usedToken ? accessToken : await refreshAccessToken();
+      response = await attempt(token);
+    } catch (error) {
+      // Gangguan jaringan atau server tidak mengakhiri sesi.
+      if (error instanceof ApiRequestError && error.statusCode === 401) unauthorizedHandler?.();
+      throw error;
+    }
+    if (response.status === 401) unauthorizedHandler?.();
+  }
+  if (!response.ok) throw await requestError(response);
+  return response;
 }
 
 export async function apiRequest<T>(
@@ -50,33 +117,11 @@ export async function apiRequest<T>(
   if (options.body && !(options.body instanceof FormData)) {
     headers.set("Content-Type", "application/json");
   }
-  if (accessToken) {
-    headers.set("Authorization", `Bearer ${accessToken}`);
-  }
-
-  const response = await fetch(`/api${path}`, {
-    ...options,
-    headers,
-    credentials: "include",
-  });
-  if (!response.ok) {
-    throw await requestError(response, path);
-  }
+  const response = await send(path, options, headers);
   return response.json() as Promise<T>;
 }
 
 export async function apiBlob(path: string): Promise<Blob> {
-  const headers = new Headers({ Accept: "*/*" });
-  if (accessToken) {
-    headers.set("Authorization", `Bearer ${accessToken}`);
-  }
-
-  const response = await fetch(`/api${path}`, {
-    headers,
-    credentials: "include",
-  });
-  if (!response.ok) {
-    throw await requestError(response, path);
-  }
+  const response = await send(path, {}, new Headers({ Accept: "*/*" }));
   return response.blob();
 }

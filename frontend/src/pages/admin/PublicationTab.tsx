@@ -8,6 +8,7 @@ import {
   ConfirmModal,
   Textarea,
   Spinner,
+  RefreshIndicator,
   Toast
 } from "../../components/ui";
 import { messageOf } from "./shared";
@@ -22,6 +23,7 @@ export function PublicationTab({ termId }: { termId: string }) {
   const [changes, setChanges] = useState<Change[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
+  const [hasLoaded, setHasLoaded] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const [message, setMessage] = useState("");
   const [confirming, setConfirming] = useState(false);
@@ -35,7 +37,9 @@ export function PublicationTab({ termId }: { termId: string }) {
     setLoadError("");
     apiRequest<Change[]>(`/admin/changes?termId=${encodeURIComponent(termId)}`)
       .then((response) => {
-        if (active) setChanges(response);
+        if (!active) return;
+        setChanges(response);
+        setHasLoaded(true);
       })
       .catch((requestError: unknown) => {
         if (active) setLoadError(messageOf(requestError, "Gagal memuat perubahan."));
@@ -77,9 +81,12 @@ export function PublicationTab({ termId }: { termId: string }) {
       {notice && <Toast message={notice} onDismiss={() => setNotice("")} />}
       {publishError && <ErrorBox message={publishError} />}
 
-      {loading ? (
+      <RefreshIndicator active={loading && hasLoaded} />
+      {loadError && hasLoaded && <ErrorBox message={loadError} />}
+
+      {loading && !hasLoaded ? (
         <Spinner label="Memuat perubahan..." />
-      ) : loadError ? (
+      ) : loadError && !hasLoaded ? (
         <div className="grid justify-items-start gap-3">
           <ErrorBox message={loadError} />
           <Button variant="secondary" onClick={() => setReloadKey((key) => key + 1)}>Coba lagi</Button>

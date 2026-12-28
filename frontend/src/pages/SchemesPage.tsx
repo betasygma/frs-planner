@@ -8,6 +8,7 @@ import {
   EmptyState,
   ErrorBox,
   Input,
+  RefreshIndicator,
   Modal,
   Spinner,
   Toast,
@@ -112,6 +113,7 @@ export function SchemesPage() {
   const [name, setName] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [hasLoaded, setHasLoaded] = useState(false);
   const [createError, setCreateError] = useState("");
   const [actionError, setActionError] = useState("");
   const [toast, setToast] = useState("");
@@ -135,6 +137,7 @@ export function SchemesPage() {
         if (!active) return;
         setSchemes(schemeResponse);
         setSksLimit(summary.sksLimit);
+        setHasLoaded(true);
       })
       .catch((requestError: unknown) => {
         if (active) setError(schemeErrorMessage(requestError, "Gagal memuat skema."));
@@ -242,11 +245,11 @@ export function SchemesPage() {
     }
   }
 
-  if (loading) {
+  if (loading && !hasLoaded) {
     return <main className="page"><Spinner label="Memuat skema..." /></main>;
   }
 
-  if (error) {
+  if (error && !hasLoaded) {
     return (
       <main className="page grid gap-4">
         <h1 className="text-2xl font-bold text-slate-900">Skema Jadwal</h1>
@@ -263,6 +266,13 @@ export function SchemesPage() {
         <p className="text-sm text-slate-600">Buat beberapa alternatif jadwal, bandingkan kelas per hari, dan pantau batas SKS.</p>
       </header>
 
+      <RefreshIndicator active={loading} />
+      {error && (
+        <div className="grid justify-items-start gap-3">
+          <ErrorBox message={error} />
+          <Button variant="secondary" onClick={reload}>Coba lagi</Button>
+        </div>
+      )}
       {toast && <Toast message={toast} onDismiss={() => setToast("")} />}
       {actionError && <ErrorBox message={actionError} />}
 

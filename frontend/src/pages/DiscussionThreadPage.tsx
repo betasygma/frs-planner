@@ -12,6 +12,7 @@ import {
   ConfirmModal, 
   Textarea, 
   Spinner, 
+  RefreshIndicator,
   Toast 
 } from "../components/ui";
 
@@ -255,11 +256,14 @@ export function DiscussionThreadPage() {
 
   const isAdmin = user?.role === "ADMIN";
 
-  if (loading) {
+  // Spinner penuh hanya saat utas ini belum pernah dimuat.
+  const hasThread = thread !== null && thread.id === threadId;
+
+  if (loading && !hasThread) {
     return <main className="page"><Spinner label="Memuat diskusi..." /></main>;
   }
 
-  if (error || !thread) {
+  if (!thread || (error && !hasThread)) {
     return (
       <main className="page grid gap-4">
         <h1 className="text-2xl font-bold text-slate-900">Diskusi</h1>
@@ -275,6 +279,13 @@ export function DiscussionThreadPage() {
   return (
     <main className="page grid gap-6">
       <Link className="w-fit text-sm font-semibold text-blue-700 underline" to="/discussions">← Kembali ke diskusi</Link>
+      <RefreshIndicator active={loading} />
+      {error && (
+        <div className="grid justify-items-start gap-3">
+          <ErrorBox message={error} />
+          <Button variant="secondary" onClick={reload}>Coba lagi</Button>
+        </div>
+      )}
       {toast && <Toast message={toast} onDismiss={() => setToast("")} />}
       {downloadError && <ErrorBox message={downloadError} />}
       <header className="grid gap-2">

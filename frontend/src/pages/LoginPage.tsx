@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { ApiRequestError } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import { Button, Card, ErrorBox, Input } from "../components/ui";
@@ -18,8 +18,6 @@ function getErrorMessage(error: unknown): string {
 
 export function LoginPage() {
   const { login } = useAuth();
-  const location = useLocation();
-  const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -31,14 +29,6 @@ export function LoginPage() {
     setIsSaving(true);
     try {
       await login(email.trim(), password);
-      const state = location.state as {
-        from?: { pathname?: string; search?: string; hash?: string };
-      } | null;
-      const from = state?.from;
-      const destination = from?.pathname?.startsWith("/")
-        ? `${from.pathname}${from.search ?? ""}${from.hash ?? ""}`
-        : "/grades";
-      navigate(destination, { replace: true });
     } catch (requestError) {
       setError(getErrorMessage(requestError));
     } finally {

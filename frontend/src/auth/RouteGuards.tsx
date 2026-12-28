@@ -18,5 +18,15 @@ export function RequireAdmin() {
 
 export function GuestOnly() {
   const { user } = useAuth();
-  return user ? <Navigate to="/grades" replace /> : <Outlet />;
+  const location = useLocation();
+  if (!user) return <Outlet />;
+
+  // Berjalan segera setelah login, jadi tujuan asal ditentukan di sini.
+  const from = (location.state as {
+    from?: { pathname?: string; search?: string; hash?: string };
+  } | null)?.from;
+  const destination = from?.pathname?.startsWith("/")
+    ? `${from.pathname}${from.search ?? ""}${from.hash ?? ""}`
+    : "/grades";
+  return <Navigate to={destination} replace />;
 }

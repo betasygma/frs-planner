@@ -8,6 +8,7 @@ import {
 import {
   ApiRequestError,
   apiRequest,
+  refreshAccessToken,
   setAccessToken,
   setUnauthorizedHandler,
 } from "../api/client";
@@ -37,10 +38,7 @@ function restoreSession(): Promise<AuthUser | null> {
     // Share the single-use refresh request across React StrictMode effect replay.
     const request = (async (): Promise<AuthUser | null> => {
       try {
-        const response = await apiRequest<{ accessToken: string }>("/auth/refresh", {
-          method: "POST",
-        });
-        setAccessToken(response.accessToken);
+        await refreshAccessToken();
         return await apiRequest<AuthUser>("/auth/me");
       } catch (error) {
         setAccessToken(null);
@@ -110,19 +108,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function logout(): Promise<void> {
     try {
-      try {
-        await apiRequest<{ message: string }>("/auth/logout", { method: "POST" });
-      } catch (error) {
-        if (!(error instanceof ApiRequestError) || error.statusCode !== 401) {
-          throw error;
-        }
-        // The logout endpoint is guarded, so retry it with a refreshed token.
-        const response = await apiRequest<{ accessToken: string }>("/auth/refresh", {
-          method: "POST",
-        });
-        setAccessToken(response.accessToken);
-        await apiRequest<{ message: string }>("/auth/logout", { method: "POST" });
-      }
+      // apiRequest memperbarui token sendiri bila sudah kedaluwarsa.
+      await apiRequest<{ message: string }>("/auth/logout", { method: "POST" });
     } finally {
       setAccessToken(null);
       setUser(null);

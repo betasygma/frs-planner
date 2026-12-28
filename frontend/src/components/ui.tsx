@@ -2,6 +2,7 @@ import {
   useEffect,
   useId,
   useRef,
+  useState,
   type ButtonHTMLAttributes,
   type InputHTMLAttributes,
   type PropsWithChildren,
@@ -174,6 +175,8 @@ export function EmptyState({
   );
 }
 
+const TOAST_MS = 5000;
+
 export function Toast({
   message,
   onDismiss,
@@ -181,22 +184,51 @@ export function Toast({
   message: string;
   onDismiss: () => void;
 }) {
+  const [paused, setPaused] = useState(false);
+  const dismissRef = useRef(onDismiss);
+  dismissRef.current = onDismiss;
+
+  useEffect(() => {
+    if (paused) return;
+    const timer = window.setTimeout(() => dismissRef.current(), TOAST_MS);
+    return () => window.clearTimeout(timer);
+  }, [message, paused]);
+
   return (
-    <div
-      role="status"
-      aria-live="polite"
-      className="flex items-start justify-between gap-4 rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800"
-    >
-      <span>{message}</span>
-      <button
-        type="button"
-        className="font-semibold hover:text-green-950"
-        aria-label="Tutup pemberitahuan"
-        onClick={onDismiss}
+    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex justify-center px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:justify-end">
+      <div
+        role="status"
+        aria-live="polite"
+        className="pointer-events-auto flex w-full max-w-sm items-center justify-between gap-4 rounded-md border border-green-200 bg-green-50 py-1 pl-4 pr-1 text-sm text-green-800 shadow-lg"
+        onMouseEnter={() => setPaused(true)}
+        onMouseLeave={() => setPaused(false)}
+        onFocus={() => setPaused(true)}
+        onBlur={() => setPaused(false)}
       >
-        ×
-      </button>
+        <span>{message}</span>
+        <button
+          type="button"
+          className="min-h-11 min-w-11 rounded-md border-0 bg-transparent text-lg font-semibold text-green-800 hover:bg-green-100"
+          aria-label="Tutup pemberitahuan"
+          onClick={onDismiss}
+        >
+          ×
+        </button>
+      </div>
     </div>
+  );
+}
+
+/** Penanda muat ulang yang tidak menggeser isi halaman. */
+export function RefreshIndicator({ active }: { active: boolean }) {
+  return (
+    <p role="status" className="pointer-events-none fixed right-4 top-4 z-40 m-0">
+      {active && (
+        <span className="rounded-full border border-slate-200 bg-white px-3 py-1 text-sm text-slate-600 shadow">
+          Memperbarui...
+        </span>
+      )}
+    </p>
   );
 }
 

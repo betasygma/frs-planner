@@ -7,6 +7,7 @@ import {
   Input,
   Modal,
   Pagination,
+  RefreshIndicator,
   Select,
   Spinner,
   Table,
@@ -53,6 +54,7 @@ export function OfferingsTab({ termId }: { termId: string }) {
   const [totalPages, setTotalPages] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [hasLoaded, setHasLoaded] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const [notice, setNotice] = useState("");
 
@@ -81,6 +83,7 @@ export function OfferingsTab({ termId }: { termId: string }) {
         setItems(response.data);
         setTotal(response.meta.total);
         setTotalPages(response.meta.totalPages);
+        setHasLoaded(true);
       })
       .catch((requestError: unknown) => {
         if (active) setError(messageOf(requestError, "Gagal memuat kelas."));
@@ -192,9 +195,12 @@ export function OfferingsTab({ termId }: { termId: string }) {
         <Button onClick={() => openForm("new")}>Tambah kelas</Button>
       </div>
 
-      {loading ? (
+      <RefreshIndicator active={loading && hasLoaded} />
+      {error && hasLoaded && <ErrorBox message={error} />}
+
+      {loading && !hasLoaded ? (
         <Spinner label="Memuat kelas..." />
-      ) : error ? (
+      ) : error && !hasLoaded ? (
         <div className="grid justify-items-start gap-3">
           <ErrorBox message={error} />
           <Button variant="secondary" onClick={() => setReloadKey((key) => key + 1)}>Coba lagi</Button>

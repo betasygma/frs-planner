@@ -1,8 +1,8 @@
 # Improvement Log: UI/UX FRS Planner
 
-Versi: 0.3 (rencana, menunggu persetujuan)
+Versi: 0.4 (Tahap 1 selesai di kode)
 Basis: commit `be57f98`
-Acuan desain: `docs/ui-spec.md` versi 2 (usulan)
+Acuan desain: `docs/ui-spec.md` versi 2.1. `features.md` mengikat sebagai batas minimum.
 
 ## Tujuan dan ukuran berhasil
 
@@ -78,15 +78,15 @@ Aturan desain ada di `docs/ui-spec.md` versi 2. Perubahan dari versi 1:
 | Filter bahasa di Jadwal | Ada di `features.md` F4 dan sudah didukung API. |
 | Tab Moderasi dihapus dari spec | Moderasi sudah dilakukan di halaman utas. Ini menyesuaikan spec dengan kode. |
 
-Warna aksen dan netral tidak diubah: tidak ada temuan yang menuntutnya. API dan backend tidak diubah, tanpa dependency baru.
+Warna aksen dan netral tidak diubah: tidak ada temuan yang menuntutnya. Tanpa dependency baru. API dan backend hanya diubah untuk G3.
 
 ## Selisih dengan `features.md`
 
-Ini kekurangan fitur, bukan polesan UI. Belum masuk tahap mana pun dan perlu keputusan.
+Wajib dipenuhi (diputuskan di 0.4). Daftar ini belum tentu lengkap; audit penuh ada di tahap 2.
 
 | ID | `features.md` meminta | Kondisi sekarang |
 | --- | --- | --- |
-| G1 | F4: filter term dan program | API mendukung, UI tidak punya. |
+| G1 | F4: filter term, program, mata kuliah, dosen, bahasa | API mendukung; UI baru punya pencarian untuk mata kuliah dan dosen. |
 | G2 | F6: panel samping diskusi | Hanya ada halaman penuh. |
 | G3 | F8 (P0): CRUD term, mata kuliah, prasyarat, alias, dosen | Endpoint admin hanya untuk baca term dan CRUD serta impor kelas. |
 
@@ -100,13 +100,32 @@ Urutan mengikuti dampak. Bila waktu terbatas, berhenti setelah tahap 3.
 
 | Tahap | Cakupan | Temuan | Status |
 | --- | --- | --- | --- |
-| 0 | Setujui `ui-spec.md` versi 2 dan putuskan G1 sampai G3 | G1 sampai G3 | Menunggu persetujuan |
-| 1 | Sesi dan muat ulang | P0-1, P0-2 | Belum |
-| 2 | Toast dan modal | P0-3, P0-4 | Belum |
-| 3 | Jadwal, termasuk filter bahasa | P1-1 sampai P1-4 | Belum |
-| 4 | Skema, Peta Studi, Nilai di ponsel | P1-5 sampai P1-7 | Belum |
-| 5 | Pesan error | P1-8 | Belum |
-| 6 | Preflight, ukuran sentuh, navigasi, konsistensi | P2-1 sampai P2-7 | Belum |
+| 0 | Persetujuan spec dan keputusan `features.md` | | Selesai |
+| 1 | Sesi, muat ulang, toast | P0-1, P0-2, P0-3 | Selesai, menunggu uji dengan backend asli |
+| 2 | Audit seluruh `features.md` terhadap kode | G1 sampai G3 dan temuan baru | Berikutnya |
+| 3 | Modal | P0-4 | Belum |
+| 4 | CRUD admin (backend dan UI, dengan test) | G3 | Belum |
+| 5 | Jadwal dan seluruh filter | P1-1 sampai P1-4, G1 | Belum |
+| 6 | Panel samping diskusi | G2 | Belum |
+| 7 | Skema, Peta Studi, Nilai di ponsel | P1-5 sampai P1-7 | Belum |
+| 8 | Pesan error | P1-8 | Belum |
+| 9 | Preflight, ukuran sentuh, navigasi, konsistensi | P2-1 sampai P2-7 | Belum |
+
+## Catatan Tahap 1
+
+- `client.ts`: saat 401, refresh satu kali lalu ulangi. Permintaan serentak berbagi satu refresh; antar-tab bergiliran lewat Web Locks. Gangguan jaringan atau 500 saat refresh tidak mengeluarkan pengguna. Jika tab lain sudah masuk dengan akun berbeda, sesi tab ini diakhiri.
+- Muat ulang tidak lagi mengganti halaman dengan spinner (Nilai, Skema, utas Diskusi, Admin Kelas dan Publikasi).
+- Toast melayang, hilang setelah 5 detik. P0-3 dimajukan karena tanpa ini notifikasi jadi tidak terlihat begitu posisi gulir dipertahankan.
+- Bug tambahan yang ditemukan dan diperbaiki: setelah masuk ulang, pengguna mendarat di Nilai, bukan halaman asal.
+- Diuji: build frontend dan 14 skenario di Chromium 375px dengan server tiruan bercookie sekali pakai.
+
+Belum terpenuhi atau belum diuji:
+
+- Backend asli belum dijalankan.
+- Tab Admin hanya lolos build, belum diuji di browser.
+- Tombol aksi belum dinonaktifkan selama muat ulang (diminta spec), agar fokus bisa kembali dari modal.
+- Pesan error aksi masih di atas halaman dan bisa berada di luar layar.
+- Tanpa Web Locks (misalnya akses lewat HTTP di alamat IP), dua tab yang refresh bersamaan masih bisa membuat satu tab keluar.
 
 Halaman Diskusi dan Admin belum diaudit di browser. Audit dulu sebelum menambah pekerjaan visual di sana.
 
@@ -127,11 +146,17 @@ Halaman Diskusi dan Admin belum diaudit di browser. Audit dulu sebelum menambah 
 
 ## Riwayat dan saran commit
 
+### 0.4: Tahap 1
+
+```bash
+git commit -m "fix(ui): refresh expired sessions and keep page state on reload"
+```
+
 ### 0.3: Spec UI versi 2
 
 - `docs/ui-spec.md` ditulis ulang dan log diselaraskan dengannya.
 - Selisih dengan `features.md` dicatat (G1 sampai G3).
-- Belum ada kode yang diubah.
+- Belum ada kode yang diubah pada versi ini.
 
 ```bash
 git add docs/ui-spec.md improvement-log.md
