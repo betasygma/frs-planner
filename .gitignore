@@ -8,3 +8,4 @@ uploads/
 .github/
 docs/guides/
 docs/assets/
+*.tsbuildinfo
