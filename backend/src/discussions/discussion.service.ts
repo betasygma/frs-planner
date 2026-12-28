@@ -279,9 +279,11 @@ export class DiscussionService {
 
   async downloadAttachment(userId: string, attachmentId: string) {
     if (!userId) throw new UnauthorizedException();
-    const attachment = await this.prisma.attachment.findUnique({ where: { id: attachmentId } });
-    if (!attachment) throw new NotFoundException("Attachment not found");
-    return {
+    const attachment = await this.prisma.attachment.findUnique({
+      where: { id: attachmentId },
+      include: { comment: { select: { hiddenAt: true, hiddenReason: true } } },
+    });
+    if (!attachment || attachment.comment?.hiddenAt) throw new NotFoundException("Attachment not found");    return {
       filePath: path.join(this.uploadDirectory(), attachment.storedName),
       originalName: attachment.originalName,
       mimeType: attachment.mimeType,

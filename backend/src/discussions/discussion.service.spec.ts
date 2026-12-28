@@ -372,4 +372,14 @@ describe("DiscussionService", () => {
     await expect(service.downloadAttachment("student-1", "missing"))
       .rejects.toBeInstanceOf(NotFoundException);
   });
+  
+  it("blocks attachments of hidden comments", async () => {
+    const service = new DiscussionService({
+      attachment: {
+        findUnique: jest.fn().mockResolvedValue({ comment: { hiddenAt: new Date() } }),
+      },
+    } as never);
+    await expect(service.downloadAttachment("student-1", "attachment-1"))
+      .rejects.toBeInstanceOf(NotFoundException);
+  });
 });
