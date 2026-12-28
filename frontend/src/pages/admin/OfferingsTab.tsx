@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent, } from "react";
 import { apiRequest } from "../../api/client";
 import {
   Button,
@@ -11,6 +11,7 @@ import {
   Spinner,
   Table,
   Toast,
+  ConfirmModal,
 } from "../../components/ui";
 import { DAYS, formatTime, messageOf } from "./shared";
 
@@ -175,7 +176,7 @@ export function OfferingsTab({ termId }: { termId: string }) {
   return (
     <div className="grid gap-4">
       {notice && <Toast message={notice} onDismiss={() => setNotice("")} />}
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="flex flex-wrap gap-2">
         <div className="w-full sm:w-80">
           <Input
             label="Cari kelas"
@@ -294,18 +295,18 @@ export function OfferingsTab({ termId }: { termId: string }) {
         </form>
       </Modal>
 
-      <Modal open={removing !== null} title="Hapus kelas" onClose={() => !saving && setRemoving(null)}>
-        <div className="grid gap-4">
-          {formError && <ErrorBox message={formError} />}
-          <p className="m-0 text-sm text-slate-700">
-            Hapus {removing?.course.code} kelas {removing?.className}? Skema mahasiswa yang memuatnya akan
-            ditandai.
-          </p>
-          <Button variant="danger" disabled={saving} onClick={() => void remove()}>
-            {saving ? "Menghapus..." : "Hapus kelas"}
-          </Button>
-        </div>
-      </Modal>
+      <ConfirmModal
+        open={removing !== null}
+        title="Hapus kelas"
+        confirmLabel="Hapus kelas"
+        busyLabel="Menghapus..."
+        busy={saving}
+        error={formError}
+        onConfirm={() => void remove()}
+        onClose={() => setRemoving(null)}
+      >
+        Hapus {removing?.course.code} kelas {removing?.className}? Skema mahasiswa yang memuatnya akan ditandai.
+      </ConfirmModal>
     </div>
   );
 }

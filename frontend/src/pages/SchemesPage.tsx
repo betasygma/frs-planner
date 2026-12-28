@@ -11,6 +11,7 @@ import {
   Modal,
   Spinner,
   Toast,
+  ConfirmModal,
 } from "../components/ui";
 import { schemeErrorMessage } from "../lib/schemeErrorMessage";
 
@@ -435,27 +436,31 @@ export function SchemesPage() {
         </form>
       </Modal>
 
-      <Modal open={deleteTarget !== null} title="Hapus skema" onClose={() => setDeleteTarget(null)}>
-        <div className="grid gap-4">
-          <p className="text-sm text-slate-700">Skema {deleteTarget?.name} dan seluruh kelas di dalamnya akan dihapus.</p>
-          {actionError && <ErrorBox message={actionError} />}
-          <Button disabled={saving} onClick={() => void deleteScheme()} variant="danger">
-            {saving ? "Menghapus..." : "Hapus skema"}
-          </Button>
-        </div>
-      </Modal>
+      <ConfirmModal
+        open={deleteTarget !== null}
+        title="Hapus skema"
+        confirmLabel="Hapus skema"
+        busyLabel="Menghapus..."
+        busy={saving}
+        error={actionError}
+        onConfirm={() => void deleteScheme()}
+        onClose={() => setDeleteTarget(null)}
+      >
+        Skema {deleteTarget?.name} dan seluruh kelas di dalamnya akan dihapus.
+      </ConfirmModal>
 
-      <Modal open={removalTarget !== null} title="Hapus kelas dari skema" onClose={() => setRemovalTarget(null)}>
-        <div className="grid gap-4">
-          <p className="text-sm text-slate-700">
-            Hapus {removalTarget?.item.course.code} · Kelas {removalTarget?.item.className} dari skema {removalTarget?.scheme.name}?
-          </p>
-          {actionError && <ErrorBox message={actionError} />}
-          <Button disabled={saving} onClick={() => void removeClass()} variant="danger">
-            {saving ? "Menghapus..." : "Hapus kelas"}
-          </Button>
-        </div>
-      </Modal>
+      <ConfirmModal
+        open={removalTarget !== null}
+        title="Hapus kelas dari skema"
+        confirmLabel="Hapus kelas"
+        busyLabel="Menghapus..."
+        busy={saving}
+        error={actionError}
+        onConfirm={() => void removeClass()}
+        onClose={() => setRemovalTarget(null)}
+      >
+        Hapus {removalTarget?.item.course.code} · Kelas {removalTarget?.item.className} dari skema {removalTarget?.scheme.name}?
+      </ConfirmModal>
     </main>
   );
 }

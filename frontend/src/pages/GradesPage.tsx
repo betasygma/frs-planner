@@ -8,6 +8,7 @@ import {
   ErrorBox,
   Input,
   Modal,
+  ConfirmModal,
   Select,
   Spinner,
   Table,
@@ -428,31 +429,19 @@ export function GradesPage() {
         </form>
       </Modal>
 
-      <Modal
+      <ConfirmModal
         open={deleteTarget !== null}
         title="Hapus nilai?"
-        onClose={() => {
-          if (!isDeleting) setDeleteTarget(null);
-        }}
+        confirmLabel="Hapus nilai"
+        busyLabel="Menghapus..."
+        busy={isDeleting}
+        error={deleteError}
+        onConfirm={() => void deleteGrade()}
+        onClose={() => setDeleteTarget(null)}
       >
-        {deleteError && <div className="mb-4"><ErrorBox message={deleteError} /></div>}
-        <p className="text-sm leading-6 text-slate-700">
-          Hapus nilai {deleteTarget?.course.code} — {deleteTarget?.course.name} untuk term{" "}
-          {deleteTarget?.year} {deleteTarget ? termLabel(deleteTarget.term) : ""}? Tindakan ini tidak dapat dibatalkan.
-        </p>
-        <div className="mt-6 flex justify-end gap-2">
-          <Button
-            variant="secondary"
-            disabled={isDeleting}
-            onClick={() => setDeleteTarget(null)}
-          >
-            Batal
-          </Button>
-          <Button variant="danger" disabled={isDeleting} onClick={() => void deleteGrade()}>
-            {isDeleting ? "Menghapus..." : "Hapus nilai"}
-          </Button>
-        </div>
-      </Modal>
+        Hapus nilai {deleteTarget?.course.code} — {deleteTarget?.course.name} untuk term {deleteTarget?.year}{" "}
+        {deleteTarget ? termLabel(deleteTarget.term) : ""}? Tindakan ini tidak dapat dibatalkan.
+      </ConfirmModal>
     </main>
   );
 }

@@ -3,7 +3,17 @@ import { Link, useParams } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { ApiRequestError, apiBlob, apiRequest } from "../api/client";
 import { HideCommentModal } from "../components/HideCommentModal";
-import { Badge, Button, Card, EmptyState, ErrorBox, Modal, Spinner, Toast } from "../components/ui";
+import { 
+  Badge, 
+  Button, 
+  Card, 
+  EmptyState, 
+  ErrorBox, 
+  ConfirmModal, 
+  Textarea, 
+  Spinner, 
+  Toast 
+} from "../components/ui";
 
 interface ThreadAttachment {
   id: string;
@@ -316,17 +326,15 @@ export function DiscussionThreadPage() {
 
                 {editingComment?.id === comment.id ? (
                   <form className="grid gap-3" onSubmit={(event) => void saveEdit(event)}>
-                    <label className="grid gap-2 text-sm font-medium text-slate-700" htmlFor={`edit-${comment.id}`}>
-                      Edit komentar
-                      <textarea
-                        className="min-h-28 w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-                        id={`edit-${comment.id}`}
-                        maxLength={5000}
-                        onChange={(event) => setEditingBody(event.target.value)}
-                        required
-                        value={editingBody}
-                      />
-                    </label>
+                    <Textarea
+                      label="Edit komentar"
+                      id={`edit-${comment.id}`}
+                      className="min-h-28"
+                      maxLength={5000}
+                      onChange={(event) => setEditingBody(event.target.value)}
+                      required
+                      value={editingBody}
+                    />
                     {editError && <ErrorBox message={editError} />}
                     <div className="flex flex-wrap gap-2">
                       <Button disabled={busyCommentId === comment.id || !editingBody.trim()} type="submit">
@@ -410,19 +418,17 @@ export function DiscussionThreadPage() {
         {submitError && <ErrorBox message={submitError} />}
         {attachmentError && <ErrorBox message={attachmentError} />}
         <form className="grid gap-4" onSubmit={(event) => void submitComment(event)}>
-          <label className="grid gap-2 text-sm font-medium text-slate-700" htmlFor="comment-body">
-            Komentar
-            <textarea
-              className="min-h-32 w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-              id="comment-body"
-              maxLength={5000}
-              onChange={(event) => setBody(event.target.value)}
-              placeholder="Bagikan pengalaman terkait mata kuliah dan dosen..."
-              ref={commentInputRef}
-              required
-              value={body}
-            />
-          </label>
+          <Textarea
+            label="Komentar"
+            id="comment-body"
+            className="min-h-32"
+            maxLength={5000}
+            onChange={(event) => setBody(event.target.value)}
+            placeholder="Bagikan pengalaman terkait mata kuliah dan dosen..."
+            ref={commentInputRef}
+            required
+            value={body}
+          />
           <div className="grid gap-2">
             <label className="text-sm font-medium text-slate-700" htmlFor="comment-files">Lampiran (opsional)</label>
             <input
@@ -473,21 +479,18 @@ export function DiscussionThreadPage() {
         }}
       />
 
-      <Modal open={deleteTarget !== null} title="Hapus komentar" onClose={() => setDeleteTarget(null)}>
-        <div className="grid gap-4">
-          <p className="text-sm text-slate-700">
-            Komentar akan dihapus. Jika komentar memiliki balasan, penanda komentar dihapus akan tetap terlihat.
-          </p>
-          {actionError && <ErrorBox message={actionError} />}
-          <Button
-            disabled={busyCommentId !== ""}
-            onClick={() => void deleteComment()}
-            variant="danger"
-          >
-            {busyCommentId ? "Menghapus..." : "Hapus komentar"}
-          </Button>
-        </div>
-      </Modal>
+      <ConfirmModal
+        open={deleteTarget !== null}
+        title="Hapus komentar"
+        confirmLabel="Hapus komentar"
+        busyLabel="Menghapus..."
+        busy={busyCommentId !== ""}
+        error={actionError}
+        onConfirm={() => void deleteComment()}
+        onClose={() => setDeleteTarget(null)}
+      >
+        Komentar akan dihapus. Jika komentar memiliki balasan, penanda komentar dihapus akan tetap terlihat.
+      </ConfirmModal>
     </main>
   );
 }

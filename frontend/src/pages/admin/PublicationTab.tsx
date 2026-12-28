@@ -1,6 +1,15 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { apiRequest } from "../../api/client";
-import { Button, Card, EmptyState, ErrorBox, Modal, Spinner, Toast } from "../../components/ui";
+import { 
+  Button,
+  Card,
+  EmptyState,
+  ErrorBox,
+  ConfirmModal,
+  Textarea,
+  Spinner,
+  Toast
+} from "../../components/ui";
 import { messageOf } from "./shared";
 
 interface Change {
@@ -91,32 +100,33 @@ export function PublicationTab({ termId }: { termId: string }) {
             </ul>
           </Card>
           <form className="grid justify-items-start gap-3" onSubmit={askConfirmation}>
-            <label className="grid w-full gap-2 text-sm font-medium text-slate-700">
-              Pesan untuk mahasiswa
-              <textarea
-                className="rounded-md border border-slate-300 px-3 py-2 text-sm"
+            <div className="w-full">
+              <Textarea
+                label="Pesan untuk mahasiswa"
                 rows={3}
                 required
                 maxLength={2000}
                 value={message}
                 onChange={(event) => setMessage(event.target.value)}
               />
-            </label>
+            </div>
             <Button type="submit" disabled={!message.trim() || publishing}>Publikasikan</Button>
           </form>
         </>
       )}
 
-      <Modal open={confirming} title="Publikasikan perubahan" onClose={() => !publishing && setConfirming(false)}>
-        <div className="grid gap-4">
-          <p className="m-0 text-sm text-slate-700">
-            Kirim {changes.length} perubahan lewat email? Email yang sudah terkirim tidak bisa ditarik.
-          </p>
-          <Button disabled={publishing} onClick={() => void publish()}>
-            {publishing ? "Mengirim..." : "Kirim sekarang"}
-          </Button>
-        </div>
-      </Modal>
+      <ConfirmModal
+        open={confirming}
+        title="Publikasikan perubahan"
+        variant="primary"
+        confirmLabel="Kirim sekarang"
+        busyLabel="Mengirim..."
+        busy={publishing}
+        onConfirm={() => void publish()}
+        onClose={() => setConfirming(false)}
+      >
+        Kirim {changes.length} perubahan lewat email? Email yang sudah terkirim tidak bisa ditarik.
+      </ConfirmModal>
     </div>
   );
 }

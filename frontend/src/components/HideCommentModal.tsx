@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { apiRequest } from "../api/client";
-import { Button, ErrorBox, Modal } from "./ui";
+import { Button, ErrorBox, Modal, Textarea } from "./ui";
 
 export function HideCommentModal({
   commentId,
@@ -48,17 +48,14 @@ export function HideCommentModal({
         <p className="m-0 text-sm text-slate-700">
           Isi dan lampiran komentar tidak akan tampil lagi. Tindakan ini tidak bisa dibatalkan dari aplikasi.
         </p>
-        <label className="grid gap-2 text-sm font-medium text-slate-700">
-          Alasan (wajib, maks. 300 karakter)
-          <textarea
-            className="rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-            rows={3}
-            required
-            maxLength={300}
-            value={reason}
-            onChange={(event) => setReason(event.target.value)}
-          />
-        </label>
+        <Textarea
+          label="Alasan (wajib, maks. 300 karakter)"
+          rows={3}
+          required
+          maxLength={300}
+          value={reason}
+          onChange={(event) => setReason(event.target.value)}
+        />
         {error && <ErrorBox message={error} />}
         <Button type="submit" variant="danger" disabled={saving || !reason.trim()}>
           {saving ? "Menyembunyikan..." : "Sembunyikan komentar"}

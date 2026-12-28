@@ -6,6 +6,7 @@ import {
   type InputHTMLAttributes,
   type PropsWithChildren,
   type SelectHTMLAttributes,
+  type TextareaHTMLAttributes,
 } from "react";
 
 type ButtonVariant = "primary" | "secondary" | "danger";
@@ -30,7 +31,7 @@ export function Button({
     <button
       {...props}
       type={type}
-      className={`inline-flex items-center justify-center rounded-md px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 ${buttonVariants[variant]} ${className}`}
+      className={`inline-flex min-h-11 items-center justify-center rounded-md px-4 py-2 text-sm font-semibold transition-colors md:min-h-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 ${buttonVariants[variant]} ${className}`}
     />
   );
 }
@@ -46,7 +47,7 @@ export function Input({ label, error, id, className = "", ...props }: InputProps
   const errorId = `${inputId}-error`;
 
   return (
-    <div className="grid gap-2">
+    <div className="grid min-w-0 gap-2">
       <label htmlFor={inputId} className="text-sm font-medium text-slate-700">
         {label}
       </label>
@@ -80,7 +81,7 @@ export function Select({
   const errorId = `${selectId}-error`;
 
   return (
-    <div className="grid gap-2">
+    <div className="grid min-w-0 gap-2">
       <label htmlFor={selectId} className="text-sm font-medium text-slate-700">
         {label}
       </label>
@@ -112,7 +113,7 @@ export function Card({
 export function Spinner({ label = "Memuat..." }: { label?: string }) {
   return (
     <div role="status" className="flex items-center justify-center gap-3 py-8 text-slate-600">
-      <span className="h-5 w-5 animate-spin rounded-full border-2 border-slate-300 border-t-blue-600" />
+      <span className="h-5 w-5 animate-spin rounded-full border-2 border-slate-300 border-t-blue-600 motion-reduce:animate-none" aria-hidden="true" />
       <span>{label}</span>
     </div>
   );
@@ -152,7 +153,7 @@ export function Table({
 }: PropsWithChildren<{ className?: string }>) {
   return (
     <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-      <table className={`w-full border-collapse text-left text-sm ${className}`}>
+      <table className={`w-full border-collapse text-left text-sm [&_td]:px-3 [&_td]:py-3 [&_td]:align-top [&_th]:px-3 [&_th]:py-3 [&_th]:text-left [&_th]:font-semibold [&_thead]:bg-slate-50 [&_thead]:text-xs [&_thead]:uppercase [&_thead]:text-slate-600 [&_tbody_tr]:border-t [&_tbody_tr]:border-slate-200 ${className}`}>
         {children}
       </table>
     </div>
@@ -274,5 +275,76 @@ export function Modal({
         {children}
       </section>
     </dialog>
+  );
+}
+
+interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
+  label: string;
+  error?: string;
+}
+
+export function Textarea({ label, error, id, className = "", ...props }: TextareaProps) {
+  const generatedId = useId();
+  const textareaId = id ?? generatedId;
+  const errorId = `${textareaId}-error`;
+
+  return (
+    <div className="grid min-w-0 gap-2">
+      <label htmlFor={textareaId} className="text-sm font-medium text-slate-700">
+        {label}
+      </label>
+      <textarea
+        {...props}
+        id={textareaId}
+        aria-invalid={Boolean(error)}
+        aria-describedby={error ? errorId : undefined}
+        className={`w-full rounded-md border px-3 py-2 text-sm text-slate-900 outline-none focus:ring-2 ${error ? "border-red-500 focus:ring-red-200" : "border-slate-300 focus:border-blue-500 focus:ring-blue-100"} ${className}`}
+      />
+      {error && <p id={errorId} className="text-sm text-red-700">{error}</p>}
+    </div>
+  );
+}
+
+export function ConfirmModal({
+  open,
+  title,
+  confirmLabel,
+  busyLabel,
+  busy = false,
+  error,
+  variant = "danger",
+  onConfirm,
+  onClose,
+  children,
+}: PropsWithChildren<{
+  open: boolean;
+  title: string;
+  confirmLabel: string;
+  busyLabel: string;
+  busy?: boolean;
+  error?: string;
+  variant?: ButtonVariant;
+  onConfirm: () => void;
+  onClose: () => void;
+}>) {
+  return (
+    <Modal
+      open={open}
+      title={title}
+      onClose={() => {
+        if (!busy) onClose();
+      }}
+    >
+      <div className="grid gap-4">
+        <div className="text-sm leading-6 text-slate-700">{children}</div>
+        {error && <ErrorBox message={error} />}
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button variant="secondary" disabled={busy} onClick={onClose}>Batal</Button>
+          <Button variant={variant} disabled={busy} onClick={onConfirm}>
+            {busy ? busyLabel : confirmLabel}
+          </Button>
+        </div>
+      </div>
+    </Modal>
   );
 }
