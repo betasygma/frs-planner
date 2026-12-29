@@ -15,6 +15,7 @@ import {
   ConfirmModal,
 } from "../../components/ui";
 import { DAYS, formatTime, messageOf } from "./shared";
+import { useDebouncedValue } from "../../lib/useDebouncedValue";
 
 interface Offering {
   id: string;
@@ -51,6 +52,7 @@ const SLOTS = ["07:00-09:30", "09:40-12:10", "12:30-15:00", "15:30-18:00"];
 export function OfferingsTab({ termId }: { termId: string }) {
   const [items, setItems] = useState<Offering[]>([]);
   const [search, setSearch] = useState("");
+  const query = useDebouncedValue(search.trim(), () => setPage(1));
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
@@ -70,7 +72,7 @@ export function OfferingsTab({ termId }: { termId: string }) {
   useEffect(() => {
     let active = true;
     const params = new URLSearchParams({ term: termId, page: String(page), limit: "20" });
-    if (search.trim()) params.set("search", search.trim());
+    if (query) params.set("search", query);
 
     setLoading(true);
     setError("");
@@ -97,7 +99,7 @@ export function OfferingsTab({ termId }: { termId: string }) {
     return () => {
       active = false;
     };
-  }, [termId, page, search, reloadKey]);
+  }, [termId, page, query, reloadKey]);
 
   function openForm(offering: Offering | "new"): void {
     setFormError("");
@@ -188,10 +190,7 @@ export function OfferingsTab({ termId }: { termId: string }) {
             type="search"
             placeholder="Mata kuliah atau dosen"
             value={search}
-            onChange={(event) => {
-              setSearch(event.target.value);
-              setPage(1);
-            }}
+            onChange={(event) => setSearch(event.target.value)}
           />
         </div>
         <Button onClick={() => openForm("new")}>Tambah kelas</Button>

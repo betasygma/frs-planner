@@ -1,6 +1,6 @@
 # Improvement Log: UI/UX FRS Planner
 
-Versi: 0.9 (Tahap 5 selesai: modal)
+Versi: 0.10 (Tahap 6 selesai di kode: Jadwal dan filter)
 Basis: commit `be57f98`
 Acuan desain: `docs/ui-spec.md` versi 2.1. `features.md` mengikat sebagai batas minimum.
 
@@ -78,7 +78,7 @@ Aturan desain ada di `docs/ui-spec.md` versi 2. Perubahan dari versi 1:
 | Filter bahasa di Jadwal | Ada di `features.md` F4 dan sudah didukung API. |
 | Tab Moderasi dihapus dari spec | Moderasi sudah dilakukan di halaman utas. Ini menyesuaikan spec dengan kode. |
 
-Warna aksen dan netral tidak diubah: tidak ada temuan yang menuntutnya. Tanpa dependency baru. API dan backend hanya diubah untuk G3.
+Warna aksen dan netral tidak diubah: tidak ada temuan yang menuntutnya. Tanpa dependency baru. API dan backend hanya diubah untuk G3 dan G1 (endpoint pilihan filter).
 
 ## Selisih dengan `features.md`
 
@@ -86,7 +86,7 @@ Wajib dipenuhi. Hasil audit penuh (bug B1 sampai B5, kekurangan G1 sampai G6) ad
 
 | ID | `features.md` meminta | Kondisi sekarang |
 | --- | --- | --- |
-| G1 | F4: filter term, program, mata kuliah, dosen, bahasa | API mendukung; UI baru punya pencarian untuk mata kuliah dan dosen. |
+| G1 | F4: filter term, program, mata kuliah, dosen, bahasa | Terpenuhi (Tahap 6). Filter program hanya berisi `IF` karena semua kelas disimpan sebagai IF. |
 | G2 | F6: panel samping diskusi | Hanya ada halaman penuh. |
 | G3 | F8 (P0): CRUD term, mata kuliah, prasyarat, alias, dosen | Endpoint admin hanya untuk baca term dan CRUD serta impor kelas. |
 
@@ -107,8 +107,8 @@ Urutan mengikuti dampak. Bila waktu terbatas, berhenti setelah tahap 3.
 | 4a | CRUD mata kuliah, prasyarat, alias | G3 (sebagian) | Selesai di kode |
 | 4b | CRUD dosen dan term, slot waktu standar | G3 (sisa), G5 | Selesai; uji manual hapus dosen lolos |
 | 5 | Modal | P0-4 | Selesai |
-| 6 | Jadwal dan seluruh filter | P1-1 sampai P1-4, G1 | Berikutnya |
-| 7 | Panel samping diskusi | G2 | Belum |
+| 6 | Jadwal dan seluruh filter | P1-1 sampai P1-4, G1 | Selesai di kode; belum diuji dengan backend asli |
+| 7 | Panel samping diskusi | G2 | Berikutnya |
 | 8 | Skema, Peta Studi, Nilai di ponsel | P1-5 sampai P1-7, G4 | Belum |
 | 9 | Pagination endpoint | G6 | Belum |
 | 10 | Pesan error | P1-8 | Belum |
@@ -132,6 +132,22 @@ Halaman Diskusi dan Admin belum diaudit di browser. Audit dulu sebelum menambah 
 - Build baseline berhasil dengan dependensi yang dipasang lewat npm, bukan lockfile pnpm.
 
 ## Riwayat dan saran commit
+
+### 0.10: Tahap 6
+
+- P1-1: di bawah 768px pencarian tetap tampil, filter lain dilipat dengan jumlah filter aktif, ada "Reset filter", langganan email pindah ke bawah daftar.
+- P1-2: jeda 300ms di Jadwal, Diskusi, dan tab Kelas Admin (Mata kuliah dan Dosen sudah punya). Hasil lama tetap tampil.
+- P1-3: pencarian, filter, dan halaman disimpan di URL. Riwayat diganti (`replace`), jadi tombol kembali tidak menelusuri tiap filter atau halaman. Tautan menu "Jadwal" membuka tanpa filter.
+- P1-4: "Tambah ke skema" tombol utama, "Diskusi" sekunder.
+- G1: filter term, program, mata kuliah, dosen, bahasa. Endpoint baru `GET /offerings/filters?term=`.
+- Perbaikan: term yang tidak dikenal atau diarsipkan, atau tanpa term aktif, sekarang menghasilkan daftar kosong (sebelumnya kelas dari semua term). Filter dosen menerima id persis.
+- Margin teks di halaman Jadwal dirapatkan; preflight tetap di Tahap 11.
+- Test unit 127 lolos, cakupan statement 94,08%. Build frontend dan type check backend lolos. e2e belum dijalankan.
+- Chromium dengan API tiruan: di 375x740 kartu pertama mulai di 411px dan tombol utama berakhir di 624px; 9 huruf menghasilkan 1 permintaan; tidak ada gulir samping di 375, 768, 1024, 1440px.
+
+```bash
+git commit -m "feat(schedule): add all filters, URL state, and search debounce"
+```
 
 ### 0.9: Tahap 5
 

@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { apiRequest } from "../api/client";
-import { Button, EmptyState, ErrorBox, Input, Pagination, Spinner } from "../components/ui";
+import { Button, EmptyState, ErrorBox, Input, Pagination, RefreshIndicator, Spinner } from "../components/ui";
+import { useDebouncedValue } from "../lib/useDebouncedValue";
 
 interface Thread {
   id: string;
@@ -25,6 +26,8 @@ export function DiscussionsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
+  const [loaded, setLoaded] = useState(false);
+  const query = useDebouncedValue(search.trim(), () => setPage(1));
 
   useEffect(() => {
     let active = true;
@@ -32,7 +35,7 @@ export function DiscussionsPage() {
       page: String(page),
       limit: String(PAGE_SIZE),
     });
-    if (search.trim()) params.set("search", search.trim());
+    if (query) params.set("search", query);
 
     setLoading(true);
     setError("");
@@ -41,6 +44,7 @@ export function DiscussionsPage() {
         if (!active) return;
         setThreads(response.data);
         setTotalPages(response.meta.totalPages);
+        setLoaded(true);
       })
       .catch((requestError: unknown) => {
         if (active) {
@@ -54,7 +58,7 @@ export function DiscussionsPage() {
     return () => {
       active = false;
     };
-  }, [page, reloadKey, search]);
+  }, [page, reloadKey, query]);
 
   return (
     <main className="page grid gap-6">
@@ -74,19 +78,20 @@ export function DiscussionsPage() {
         label="Cari mata kuliah atau dosen"
         placeholder="Nama atau kode mata kuliah, nama atau kode dosen"
         value={search}
-        onChange={(event) => {
-          setSearch(event.target.value);
-          setPage(1);
-        }}
+        onChange={(event) => setSearch(event.target.value)}
       />
 
-      {loading ? (
-        <Spinner label="Memuat diskusi..." />
-      ) : error ? (
+      <RefreshIndicator active={loading && loaded} />
+
+      {error && (
         <section className="grid justify-items-start gap-3">
           <ErrorBox message={error} />
           <Button variant="secondary" onClick={() => setReloadKey((key) => key + 1)}>Coba lagi</Button>
         </section>
+      )}
+
+      {!loaded ? (
+        loading && <Spinner label="Memuat diskusi..." />
       ) : threads.length === 0 ? (
         <EmptyState
           title="Belum ada diskusi"

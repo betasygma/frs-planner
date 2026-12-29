@@ -18,6 +18,12 @@ export class OfferingController {
     return this.offeringService.findAll(request.user.sub, query);
   }
 
+  // Harus di atas ":id" agar "filters" tidak dibaca sebagai id kelas.
+  @Get("filters")
+  findFilterOptions(@Query("term") term?: string) {
+    return this.offeringService.findFilterOptions(term);
+  }
+
   @Get(":id")
   findOne(@Param("id") offeringId: string) {
     return this.offeringService.findOne(offeringId);

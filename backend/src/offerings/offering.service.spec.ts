@@ -91,4 +91,50 @@ describe("OfferingService", () => {
     });
     expect(count.mock.calls[0][0].where.OR[2].course.aliases.some.alias.contains).toBe("PBKK");
   });
+
+  it("returns no classes when the requested term does not exist", async () => {
+    const prisma = {
+      term: { findFirst: jest.fn().mockResolvedValue(null) },
+      classOffering: { count: jest.fn(), findMany: jest.fn() },
+    };
+    const service = new OfferingService(prisma as never, {} as never);
+
+    const result = await service.findAll("student-1", { page: 1, limit: 20, term: "unknown" } as never);
+
+    expect(result).toEqual({ data: [], meta: { page: 1, limit: 20, total: 0, totalPages: 0 } });
+    expect(prisma.classOffering.findMany).not.toHaveBeenCalled();
+    expect(prisma.term.findFirst).toHaveBeenCalledWith({ where: { deletedAt: null, id: "unknown" } });
+  });
+
+  it("builds unique, sorted filter options from the classes of a term", async () => {
+    const lecturer = { id: "l1", code: "AB", name: "Budi" };
+    const offering = (id: string, code: string, language: string) => ({
+      program: "IF",
+      language,
+      course: { id, code, name: code },
+      lecturers: [{ lecturer }],
+    });
+    const findMany = jest.fn().mockResolvedValue([
+      offering("c2", "IF2", "ID"),
+      offering("c1", "IF1", "EN"),
+      offering("c1", "IF1", "ID"),
+    ]);
+    const prisma = {
+      term: {
+        findMany: jest.fn().mockResolvedValue([{ id: "t1" }]),
+        findFirst: jest.fn().mockResolvedValueOnce({ id: "t1" }).mockResolvedValueOnce(null),
+      },
+      classOffering: { findMany },
+    };
+    const service = new OfferingService(prisma as never, {} as never);
+
+    const result = await service.findFilterOptions();
+    expect(result.courses.map((course) => course.code)).toEqual(["IF1", "IF2"]);
+    expect(result.languages).toEqual(["EN", "ID"]);
+    expect(result.programs).toEqual(["IF"]);
+    expect(result.lecturers).toEqual([lecturer]);
+
+    await expect(service.findFilterOptions("gone")).resolves.toMatchObject({ courses: [], lecturers: [] });
+    expect(findMany).toHaveBeenCalledTimes(1);
+  });
 });

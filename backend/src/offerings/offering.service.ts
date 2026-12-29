@@ -11,12 +11,54 @@ export class OfferingService {
     private readonly academicService: AcademicService,
   ) {}
 
-  async findAll(userId: string, query: OfferingQueryDto) {
-    const activeTerm = await this.prisma.term.findFirst({
-      where: query.term
-        ? { id: query.term }
-        : { isActive: true },
+  /** Term yang diminta, atau term aktif. Term arsip tidak dipakai. */
+  private findTerm(termId?: string) {
+    return this.prisma.term.findFirst({
+      where: { deletedAt: null, ...(termId ? { id: termId } : { isActive: true }) },
     });
+  }
+
+  /** Pilihan filter jadwal: hanya nilai yang benar-benar ada pada kelas term tersebut. */
+  async findFilterOptions(termId?: string) {
+    const [terms, term] = await Promise.all([
+      this.prisma.term.findMany({
+        where: { deletedAt: null },
+        select: { id: true, year: true, type: true, isActive: true },
+        orderBy: [{ year: "desc" }, { type: "desc" }],
+      }),
+      this.findTerm(termId),
+    ]);
+    const offerings = term
+      ? await this.prisma.classOffering.findMany({
+          where: { deletedAt: null, termId: term.id },
+          select: {
+            program: true,
+            language: true,
+            course: { select: { id: true, code: true, name: true } },
+            lecturers: { select: { lecturer: { select: { id: true, code: true, name: true } } } },
+          },
+        })
+      : [];
+
+    const courses = new Map(offerings.map(({ course }) => [course.id, course]));
+    const lecturers = new Map(
+      offerings.flatMap((offering) => offering.lecturers.map(({ lecturer }) => [lecturer.id, lecturer] as const)),
+    );
+    return {
+      terms,
+      programs: [...new Set(offerings.map((offering) => offering.program))].sort(),
+      languages: [...new Set(offerings.map((offering) => offering.language))].sort(),
+      courses: [...courses.values()].sort((a, b) => a.code.localeCompare(b.code)),
+      lecturers: [...lecturers.values()].sort((a, b) => a.name.localeCompare(b.name)),
+    };
+  }
+
+  async findAll(userId: string, query: OfferingQueryDto) {
+    const term = await this.findTerm(query.term);
+    // Tanpa term yang cocok, jangan jatuh ke kelas dari semua term.
+    if (!term) {
+      return { data: [], meta: { page: query.page, limit: query.limit, total: 0, totalPages: 0 } };
+    }
 
     const eligibleIds = query.onlyEligible
       ? new Set(
@@ -28,7 +70,7 @@ export class OfferingService {
 
     const where: Prisma.ClassOfferingWhereInput = {
       deletedAt: null,
-      ...(activeTerm ? { termId: activeTerm.id } : {}),
+      termId: term.id,
       ...(query.day ? { day: query.day } : {}),
       ...(query.program ? { program: query.program } : {}),
       ...(query.language ? { language: query.language } : {}),
@@ -66,6 +108,8 @@ export class OfferingService {
               some: {
                 lecturer: {
                   OR: [
+                    // Dropdown mengirim id agar kode pendek tidak cocok ke nama dosen lain.
+                    { id: query.lecturer },
                     { code: { contains: query.lecturer, mode: "insensitive" } },
                     { name: { contains: query.lecturer, mode: "insensitive" } },
                   ],
