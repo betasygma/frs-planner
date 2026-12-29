@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { apiRequest } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
+import { DiscussionPanel } from "../components/DiscussionPanel";
 import { SubscriptionToggle } from "../components/SubscriptionToggle";
 import { schemeErrorMessage } from "../lib/schemeErrorMessage";
 import { SEARCH_DELAY_MS } from "../lib/useDebouncedValue";
@@ -110,6 +111,8 @@ function withParams(changes: Record<string, string>): URLSearchParams {
 
 export function SchedulePage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const discussionTrigger = useRef<HTMLElement | null>(null);
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const filter = (key: FilterKey): string => {
@@ -256,7 +259,25 @@ export function SchedulePage() {
     }
   }
 
+  const threadId = searchParams.get("diskusi") ?? "";
+
+  // Entri riwayat baru, sehingga tombol kembali menutup panel.
+  function showThread(id: string): void {
+    setSearchParams(withParams({ diskusi: id }), { state: { panel: true } });
+  }
+
+  function closeThread(): void {
+    if ((location.state as { panel?: boolean } | null)?.panel) navigate(-1);
+    else update({ diskusi: "" });
+  }
+
+  // Tombol pemicu sempat dinonaktifkan saat mencari utas, jadi fokus dikembalikan sendiri.
+  useEffect(() => {
+    if (!threadId) discussionTrigger.current?.focus();
+  }, [threadId]);
+
   async function openDiscussion(offering: Offering): Promise<void> {
+    discussionTrigger.current = document.activeElement as HTMLElement | null;
     setOpeningDiscussionId(offering.id);
     setDiscussionError("");
     try {
@@ -265,7 +286,7 @@ export function SchedulePage() {
         lecturerIds: offering.lecturers.map((lecturer) => lecturer.id).join(","),
       });
       const found = await apiRequest<{ id: string | null }>(`/threads/lookup?${params.toString()}`);
-      if (found.id) navigate(`/discussions/${found.id}`);
+      if (found.id) showThread(found.id);
       else setNewThreadOffering(offering);
     } catch (requestError) {
       setDiscussionError(messageOf(requestError, "Gagal membuka diskusi."));
@@ -286,7 +307,9 @@ export function SchedulePage() {
           lecturerIds: newThreadOffering.lecturers.map((lecturer) => lecturer.id),
         }),
       });
-      navigate(`/discussions/${thread.id}`);
+      setNewThreadOffering(null);
+      setCreatingThread(false);
+      showThread(thread.id);
     } catch (requestError) {
       setCreateThreadError(messageOf(requestError, "Gagal membuat diskusi."));
       setCreatingThread(false);
@@ -458,6 +481,8 @@ export function SchedulePage() {
       )}
 
       {user?.role === "STUDENT" && <SubscriptionToggle />}
+
+      {threadId && <DiscussionPanel threadId={threadId} onClose={closeThread} />}
 
       <ConfirmModal
         open={newThreadOffering !== null}
