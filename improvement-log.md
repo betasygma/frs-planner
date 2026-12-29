@@ -1,6 +1,6 @@
 # Improvement Log: UI/UX FRS Planner
 
-Versi: 0.12 (Tahap 7 selesai di kode: panel samping diskusi)
+Versi: 0.13 (Tahap 7 teruji; perbaikan lampiran)
 Basis: commit `be57f98`
 Acuan desain: `docs/ui-spec.md` versi 2.1. `features.md` mengikat sebagai batas minimum.
 
@@ -107,14 +107,14 @@ Urutan mengikuti dampak. Bila waktu terbatas, berhenti setelah tahap 3.
 | 4a | CRUD mata kuliah, prasyarat, alias | G3 (sebagian) | Selesai di kode |
 | 4b | CRUD dosen dan term, slot waktu standar | G3 (sisa), G5 | Selesai; uji manual hapus dosen lolos |
 | 5 | Modal | P0-4 | Selesai |
-| 6 | Jadwal dan seluruh filter | P1-1 sampai P1-4, G1 | Selesai di kode; belum diuji dengan backend asli |
-| 7 | Panel samping diskusi | G2 | Selesai di kode; pengujian browser dan backend asli belum |
-| 8 | Skema, Peta Studi, Nilai di ponsel | P1-5 sampai P1-7, G4 | Belum |
+| 6 | Jadwal dan seluruh filter | P1-1 sampai P1-4, G1 | Selesai; unit, e2e, dan uji manual lolos |
+| 7 | Panel samping diskusi | G2 | Selesai; unit, e2e, dan uji manual lolos |
+| 8 | Skema, Peta Studi, Nilai di ponsel | P1-5 sampai P1-7, G4 | Berikutnya |
 | 9 | Pagination endpoint | G6 | Belum |
 | 10 | Pesan error | P1-8 | Belum |
 | 11 | Preflight, ukuran sentuh, navigasi, konsistensi | P2-1 sampai P2-7 | Belum |
 
-Halaman Diskusi dan Admin belum diaudit di browser. Audit dulu sebelum menambah pekerjaan visual di sana.
+Halaman utas sudah diaudit di 375px (Tahap 7). Daftar Diskusi dan halaman Admin belum; audit dulu sebelum menambah pekerjaan visual di sana.
 
 ## Verifikasi tiap tahap
 
@@ -133,19 +133,39 @@ Halaman Diskusi dan Admin belum diaudit di browser. Audit dulu sebelum menambah 
 
 ## Riwayat dan saran commit
 
-### 0.11: Tahap 7
+### 0.13: Lampiran
 
-- G2: utas diskusi dibuka dalam panel samping dari halaman Jadwal.
-- Desktop menggunakan panel selebar 32rem; layar di bawah 768px menggunakan panel layar penuh.
-- ID utas disimpan di parameter URL `diskusi`. Membuka panel membuat entri riwayat baru sehingga tombol kembali dapat menutup panel.
-- Tersedia tautan untuk membuka utas di halaman penuh.
-- Tombol Tutup dan Escape menutup panel. Fokus dikembalikan ke tombol pemicu.
-- Draft komentar, lampiran, balasan, dan edit dipertahankan dalam memori ketika panel ditutup atau halaman diganti. Draft tidak bertahan setelah reload.
-- Tampilan utas mendukung komentar, balasan, edit, hapus, moderasi, dan lampiran.
-- Pengujian browser dan backend asli belum dicatat.
+- Tahap 7 diverifikasi dengan backend asli: 127 test unit, 13 test e2e, dan uji manual lolos.
+- Memilih berkas lagi sekarang menambah lampiran, bukan mengganti. Pilihan yang melanggar batas ditolak dan lampiran lama tetap ada.
+- Belum dikerjakan: mengubah lampiran pada komentar yang sudah terkirim. `features.md` F6 dan F7 tidak memintanya; butuh perubahan API dan penyimpanan berkas.
+
+```bash
+git commit -m "fix(discussion): keep earlier files when adding attachments"
+```
+
+### 0.12: Tahap 7
+
+- Isi utas dipindah ke `ThreadView`, dipakai halaman `/discussions/:id` dan panel samping (F6).
+- Di Jadwal, "Diskusi" membuka panel: 32rem di kanan, layar penuh di bawah 768px. URL memuat `?diskusi=<id>`; tombol kembali menutup panel.
+- Panel bersifat modal: halaman di belakangnya terlihat tetapi tidak bisa dipakai sebelum panel ditutup.
+- Draf komentar, balasan, lampiran, dan editan disimpan di memori per pengguna dan utas. Hilang bila halaman dimuat ulang.
+- Temuan audit diperbaiki: teks panjang dan nama lampiran menimbulkan gulir samping (925px di layar 375px).
+- Build frontend lolos; tidak ada perubahan backend. Chromium dengan API tiruan: Back, Escape (termasuk di dialog hapus), draf, dan fokus sesuai.
 
 ```bash
 git commit -m "feat(discussion): open threads in a side panel"
+```
+
+### 0.11: Mengulang mata kuliah
+
+- Tahap 6 diverifikasi dengan backend asli: 127 test unit, 13 test e2e, dan uji manual web lolos.
+- Laporan: mata kuliah bernilai D/E/BC/C tidak muncul di Jadwal. Aturan kelayakan sudah benar; kelasnya yang tidak ada di term aktif.
+- Peta Studi sekarang membedakan "Bisa diulang" dari "Belum ada kelas untuk diulang".
+- Terbuka (data): `data/schedule-gasal-2026.csv` tidak memuat satu pun kelas mata kuliah semester 1, padahal semester ganjil. Perlu jadwal resmi.
+- Terbuka (belum terulang): nilai akun admin kembali kosong setelah restart. Tidak ditemukan kode yang menghapusnya.
+
+```bash
+git commit -m "fix(ui): explain when a repeatable course has no class this term"
 ```
 
 ### 0.10: Tahap 6
