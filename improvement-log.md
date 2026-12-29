@@ -1,6 +1,6 @@
 # Improvement Log: UI/UX FRS Planner
 
-Versi: 0.8 (Tahap 4b selesai: CRUD dosen dan term)
+Versi: 0.9 (Tahap 5 selesai: modal)
 Basis: commit `be57f98`
 Acuan desain: `docs/ui-spec.md` versi 2.1. `features.md` mengikat sebagai batas minimum.
 
@@ -105,9 +105,9 @@ Urutan mengikuti dampak. Bila waktu terbatas, berhenti setelah tahap 3.
 | 2 | Audit `features.md` | | Selesai |
 | 3 | Bug aturan bisnis, dengan test | B1 sampai B5 | Selesai |
 | 4a | CRUD mata kuliah, prasyarat, alias | G3 (sebagian) | Selesai di kode |
-| 4b | CRUD dosen dan term, slot waktu standar | G3 (sisa), G5 | Selesai di kode |
-| 5 | Modal | P0-4 | Berikutnya |
-| 6 | Jadwal dan seluruh filter | P1-1 sampai P1-4, G1 | Belum |
+| 4b | CRUD dosen dan term, slot waktu standar | G3 (sisa), G5 | Selesai; uji manual hapus dosen lolos |
+| 5 | Modal | P0-4 | Selesai |
+| 6 | Jadwal dan seluruh filter | P1-1 sampai P1-4, G1 | Berikutnya |
 | 7 | Panel samping diskusi | G2 | Belum |
 | 8 | Skema, Peta Studi, Nilai di ponsel | P1-5 sampai P1-7, G4 | Belum |
 | 9 | Pagination endpoint | G6 | Belum |
@@ -132,6 +132,15 @@ Halaman Diskusi dan Admin belum diaudit di browser. Audit dulu sebelum menambah 
 - Build baseline berhasil dengan dependensi yang dipasang lewat npm, bukan lockfile pnpm.
 
 ## Riwayat dan saran commit
+
+### 0.9: Tahap 5
+
+- Modal yang berisi isian tidak tertutup saat latar diklik. Modal tanpa isian (pilih skema, konfirmasi) tetap bisa.
+- Tombol Tutup dan Escape tetap menutup dan membuang isian.
+
+```bash
+git commit -m "fix(ui): keep form modals open on backdrop click"
+```
 
 ### 0.8: Tahap 4b
 

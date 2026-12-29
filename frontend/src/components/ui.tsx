@@ -296,7 +296,10 @@ export function Modal({
         onClose();
       }}
       onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        // Modal berisi isian tidak ditutup lewat latar, agar ketikan tidak hilang.
+        if (event.target === event.currentTarget && !event.currentTarget.querySelector("input, select, textarea")) {
+          onClose();
+        }
       }}
     >
       <section className="rounded-xl bg-white p-6 shadow-xl">
