@@ -160,9 +160,16 @@ export function ThreadView({ threadId, inPanel = false }: { threadId: string; in
 
   function handleFileChange(event: ChangeEvent<HTMLInputElement>): void {
     const selected = Array.from(event.currentTarget.files ?? []);
-    const validationError = validateFiles(selected);
+    // Pilihan baru ditambahkan ke yang sudah ada; berkas yang sama tidak digandakan.
+    const added = selected.filter(
+      (file) => !files.some((current) =>
+        current.name === file.name && current.size === file.size && current.lastModified === file.lastModified),
+    );
+    const combined = [...files, ...added];
+    const validationError = validateFiles(combined);
     setAttachmentError(validationError ?? "");
-    setFiles(validationError ? [] : selected);
+    // Pilihan yang melanggar batas ditolak tanpa membuang lampiran sebelumnya.
+    if (!validationError) setFiles(combined);
     event.currentTarget.value = "";
   }
 
@@ -172,7 +179,7 @@ export function ThreadView({ threadId, inPanel = false }: { threadId: string; in
 
   async function submitComment(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
-    if (!body.trim() || attachmentError) return;
+    if (!body.trim()) return;
 
     const formData = new FormData();
     formData.set("body", body.trim());
@@ -486,7 +493,7 @@ export function ThreadView({ threadId, inPanel = false }: { threadId: string; in
             )}
           </div>
           <p className="text-xs text-slate-500">{body.length}/5000 karakter</p>
-          <Button className="w-fit" disabled={saving || !body.trim() || Boolean(attachmentError)} type="submit">
+          <Button className="w-fit" disabled={saving || !body.trim()} type="submit">
             {saving ? "Mengirim..." : replyTarget ? "Kirim balasan" : "Kirim komentar"}
           </Button>
         </form>
