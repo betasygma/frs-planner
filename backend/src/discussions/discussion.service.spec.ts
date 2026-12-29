@@ -1,4 +1,4 @@
-import { DiscussionService, hasMatchingSignature } from "./discussion.service";
+import { DiscussionService } from "./discussion.service";
 import {
   BadRequestException,
   ConflictException,
@@ -66,11 +66,6 @@ describe("DiscussionService", () => {
 
     expect(result.guideline).toContain("Serangan pribadi dilarang");
     expect(result.comments[0].body).toContain("dihapus");
-  });
-
-  it("validates matching signatures", () => {
-    expect(hasMatchingSignature("image/jpeg", Buffer.from([0xff, 0xd8, 0xff, 0xe0]))).toBe(true);
-    expect(hasMatchingSignature("application/pdf", Buffer.from("%PDF-"))).toBe(true);
   });
 
   it("returns an existing thread instead of duplicating", async () => {
@@ -227,10 +222,10 @@ describe("DiscussionService", () => {
 
     expect(() =>
       internal.validateFiles([{
-        mimetype: "text/plain",
+        mimetype: "audio/mpeg",
         size: 100,
-        buffer: Buffer.from("text"),
-        originalname: "text.txt",
+        buffer: Buffer.from("ID3"),
+        originalname: "lagu.mp3",
       }]),
     ).toThrow();
   });

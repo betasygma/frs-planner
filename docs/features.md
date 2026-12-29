@@ -69,7 +69,9 @@ Common: list endpoints accept `page` (default 1), `limit` (default 20, max 100) 
 - A team-taught class has one combined thread. Lecturer order does not matter.
 
 ## F7. Attachments (P1)
-- Comments only. Max 3 files each. JPG, PNG, GIF, WEBP max 2 MB; PDF max 5 MB.
+- Comments only. Max 3 files each. JPG, PNG, GIF, WEBP max 2 MB; other types max 5 MB.
+- Documents: PDF, DOC, DOCX, XLS, XLSX, PPT, PPTX, ODT, ODS, ODP, MD, TXT, CSV. No audio, video, SVG, ZIP, or macro-enabled Office formats.
+- Images show inline and can be enlarged. Other types are download only.
 - Check size (413) and real file signature, not only the extension (400).
 - Store under `uploads/` with random names; keep the original name in the database. Only logged-in users can download. Delete files when the comment is deleted.
 

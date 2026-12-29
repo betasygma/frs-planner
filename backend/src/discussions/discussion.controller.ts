@@ -106,8 +106,9 @@ export class AttachmentController {
     @Res() response: Response,
   ) {
     const attachment = await this.discussionService.downloadAttachment(request.user.sub, attachmentId);
+    response.attachment(attachment.originalName);
     response.setHeader("Content-Type", attachment.mimeType);
-    response.setHeader("Content-Disposition", `attachment; filename="${attachment.originalName}"`);
+    response.setHeader("X-Content-Type-Options", "nosniff");
     response.sendFile(attachment.filePath);
   }
 }

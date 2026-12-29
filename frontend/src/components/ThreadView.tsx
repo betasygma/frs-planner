@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "r
 import { Link } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { ApiRequestError, apiBlob, apiRequest } from "../api/client";
+import { ACCEPTED_FILES, ATTACHMENT_HELP, validateFiles } from "../lib/attachments";
+import { AttachmentImage } from "./AttachmentImage";
 import { HideCommentModal } from "./HideCommentModal";
 import { 
   Badge, 
@@ -45,9 +47,6 @@ interface Thread {
   comments: ThreadComment[];
 }
 
-const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/gif", "image/webp"]);
-const ALLOWED_TYPES = new Set([...IMAGE_TYPES, "application/pdf"]);
-
 interface Draft {
   body: string;
   files: File[];
@@ -64,7 +63,7 @@ function messageOf(error: unknown, fallback: string): string {
     if (error.statusCode === 400) {
       if (error.message.includes("Maximum 3 files")) return "Maksimal tiga lampiran untuk setiap komentar.";
       if (error.message.includes("Invalid") || error.message.includes("signature")) {
-        return "Tipe atau isi berkas tidak sesuai. Gunakan JPG, PNG, GIF, WEBP, atau PDF.";
+        return "Jenis atau isi berkas tidak sesuai dengan daftar yang didukung.";
       }
     }
     if (error.statusCode === 413) return "Ukuran lampiran melebihi batas yang diizinkan.";
@@ -80,22 +79,6 @@ function quoteSnippet(text: string): string {
   return characters.length > 100
     ? `${characters.slice(0, 99).join("")}…`
     : characters.join("");
-}
-
-function validateFiles(files: File[]): string | null {
-  if (files.length > 3) return "Maksimal tiga lampiran untuk setiap komentar.";
-  for (const file of files) {
-    if (!ALLOWED_TYPES.has(file.type)) {
-      return "Lampiran harus berupa JPG, PNG, GIF, WEBP, atau PDF.";
-    }
-    if (IMAGE_TYPES.has(file.type) && file.size > 2 * 1024 * 1024) {
-      return `${file.name} melebihi batas 2 MB untuk gambar.`;
-    }
-    if (file.type === "application/pdf" && file.size > 5 * 1024 * 1024) {
-      return `${file.name} melebihi batas 5 MB untuk PDF.`;
-    }
-  }
-  return null;
 }
 
 export function ThreadView({ threadId, inPanel = false }: { threadId: string; inPanel?: boolean }) {
@@ -383,9 +366,21 @@ export function ThreadView({ threadId, inPanel = false }: { threadId: string; in
                       <p className="text-xs text-slate-600">Alasan: {comment.hiddenReason}</p>
                     )}
                     {comment.editedAt && <span className="text-xs text-slate-500">diedit</span>}
-                    {comment.attachments.length > 0 && (
+                    {comment.attachments.some((attachment) => attachment.mimeType.startsWith("image/")) && (
+                      <div className="grid justify-items-start gap-2">
+                        {comment.attachments.filter((attachment) => attachment.mimeType.startsWith("image/")).map((attachment) => (
+                          <AttachmentImage
+                            key={attachment.id}
+                            id={attachment.id}
+                            name={attachment.originalName}
+                            onDownload={() => void downloadAttachment(attachment)}
+                          />
+                        ))}
+                      </div>
+                    )}
+                    {comment.attachments.some((attachment) => !attachment.mimeType.startsWith("image/")) && (
                       <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
-                        {comment.attachments.map((attachment) => (
+                        {comment.attachments.filter((attachment) => !attachment.mimeType.startsWith("image/")).map((attachment) => (
                           <li className="min-w-0 max-w-full" key={attachment.id}>
                             <Button
                               disabled={downloadingId === attachment.id}
@@ -463,7 +458,7 @@ export function ThreadView({ threadId, inPanel = false }: { threadId: string; in
           <div className="grid gap-2">
             <label className="text-sm font-medium text-slate-700" htmlFor="comment-files">Lampiran (opsional)</label>
             <input
-              accept="image/jpeg,image/png,image/gif,image/webp,application/pdf"
+              accept={ACCEPTED_FILES}
               className="block w-full text-sm text-slate-700 file:mr-3 file:rounded-md file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:font-semibold file:text-blue-700 hover:file:bg-blue-100"
               id="comment-files"
               multiple
@@ -471,7 +466,7 @@ export function ThreadView({ threadId, inPanel = false }: { threadId: string; in
               ref={fileInputRef}
               type="file"
             />
-            <p className="text-xs text-slate-500">Maksimal 3 berkas: gambar hingga 2 MB atau PDF hingga 5 MB per berkas.</p>
+            <p className="text-xs text-slate-500">{ATTACHMENT_HELP}</p>
             {files.length > 0 && (
               <ul className="grid gap-1 text-xs text-slate-600">
                 {files.map((file, index) => (

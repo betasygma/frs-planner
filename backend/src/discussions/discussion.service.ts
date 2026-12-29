@@ -12,21 +12,10 @@ import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { Express } from "express";
 import { PrismaService } from "../prisma/prisma.service";
+import { attachmentRule, matchesSignature } from "./attachment.rules";
 import { CreateCommentDto, CreateThreadDto, EditCommentDto, HideCommentDto } from "./dto";
 
 interface AttachmentFile extends Express.Multer.File {}
-
-export function hasMatchingSignature(mimeType: string, buffer: Buffer): boolean {
-  const hex = buffer.subarray(0, 12).toString("hex");
-  if (mimeType === "image/jpeg") return hex.startsWith("ffd8ff");
-  if (mimeType === "image/png") return hex.startsWith("89504e47");
-  if (mimeType === "image/gif") return hex.startsWith("47494638");
-  if (mimeType === "image/webp") {
-    return hex.startsWith("52494646") && buffer.subarray(8, 12).toString("ascii") === "WEBP";
-  }
-  if (mimeType === "application/pdf") return hex.startsWith("25504446");
-  return false;
-}
 
 @Injectable()
 export class DiscussionService {
@@ -39,19 +28,10 @@ export class DiscussionService {
   private validateFiles(files: AttachmentFile[]): void {
     if (files.length > 3) throw new BadRequestException("Maximum 3 files per comment");
     for (const file of files) {
-      const image = file.mimetype.startsWith("image/");
-      if (image) {
-        if (file.size > 2 * 1024 * 1024) throw new PayloadTooLargeException();
-        if (!["image/jpeg", "image/png", "image/gif", "image/webp"].includes(file.mimetype)) {
-          throw new BadRequestException("Invalid image type");
-        }
-      } else if (file.mimetype === "application/pdf") {
-        if (file.size > 5 * 1024 * 1024) throw new PayloadTooLargeException();
-      } else {
-        throw new BadRequestException("Invalid attachment type");
-      }
-
-      if (!hasMatchingSignature(file.mimetype, file.buffer)) {
+      const rule = attachmentRule(file.originalname);
+      if (!rule) throw new BadRequestException("Invalid attachment type");
+      if (file.size > rule.maxSize) throw new PayloadTooLargeException();
+      if (!matchesSignature(rule.signature, file.buffer)) {
         throw new BadRequestException("File signature does not match its type");
       }
     }
@@ -244,7 +224,7 @@ export class DiscussionService {
           commentId: comment.id,
           storedName,
           originalName: file.originalname,
-          mimeType: file.mimetype,
+          mimeType: attachmentRule(file.originalname)!.mimeType,
           size: file.size,
         },
       });

@@ -1,6 +1,6 @@
 # Improvement Log: UI/UX FRS Planner
 
-Versi: 0.13 (Tahap 7 teruji; perbaikan lampiran)
+Versi: 0.14 (pratinjau gambar dan jenis lampiran baru)
 Basis: commit `be57f98`
 Acuan desain: `docs/ui-spec.md` versi 2.1. `features.md` mengikat sebagai batas minimum.
 
@@ -132,6 +132,19 @@ Halaman utas sudah diaudit di 375px (Tahap 7). Daftar Diskusi dan halaman Admin 
 - Build baseline berhasil dengan dependensi yang dipasang lewat npm, bukan lockfile pnpm.
 
 ## Riwayat dan saran commit
+
+### 0.14: Pratinjau dan jenis lampiran
+
+- Gambar tampil langsung di komentar, bisa diperbesar dan diunduh. PDF dan dokumen tetap unduh saja.
+- Jenis baru (maks. 5 MB): DOC, DOCX, XLS, XLSX, PPT, PPTX, ODT, ODS, ODP, MD, TXT, CSV. `features.md` F7 diperbarui.
+- Server menentukan jenis dari ekstensi dan memeriksa isinya; audio, video, SVG, dan format bermakro ditolak.
+- Risiko yang diterima: DOC/XLS/PPT lama bisa memuat makro.
+- Perbaikan: nama berkas non-ASCII atau berkutip tidak lagi merusak header unduhan.
+- Berikutnya sesudah Tahap 8: hapus satu lampiran dari komentar terkirim.
+
+```bash
+git commit -m "feat(discussion): preview images and allow document attachments"
+```
 
 ### 0.13: Lampiran
 

@@ -88,7 +88,7 @@ describe("controllers", () => {
     comments.editComment(request as never, "comment-1", dto as never);
     comments.deleteComment(request as never, "comment-1");
     adminComments.hideComment("comment-1", { reason: "reason" } as never);
-    const response = { setHeader: jest.fn(), sendFile: jest.fn() };
+    const response = { attachment: jest.fn(), setHeader: jest.fn(), sendFile: jest.fn() };
     await attachments.download(request as never, "attachment-1", response as never);
 
     expect(service.findThreads).toHaveBeenNthCalledWith(1, "search", 2, 5);
@@ -103,7 +103,8 @@ describe("controllers", () => {
     expect(service.hideComment).toHaveBeenCalledWith("comment-1", { reason: "reason" });
     expect(service.downloadAttachment).toHaveBeenCalledWith("user-1", "attachment-1");
     expect(response.setHeader).toHaveBeenNthCalledWith(1, "Content-Type", "application/pdf");
-    expect(response.setHeader).toHaveBeenNthCalledWith(2, "Content-Disposition", 'attachment; filename="original.pdf"');
+    expect(response.attachment).toHaveBeenCalledWith("original.pdf");
+    expect(response.setHeader).toHaveBeenNthCalledWith(2, "X-Content-Type-Options", "nosniff");
     expect(response.sendFile).toHaveBeenCalledWith("file.pdf");
   });
 
