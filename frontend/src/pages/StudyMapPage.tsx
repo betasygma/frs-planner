@@ -15,6 +15,7 @@ interface StudyCourse {
   status: "PASSED" | "WEAK" | "FAILED" | "NOT_TAKEN" | "ELIGIBLE" | "LOCKED";
   grade: string | null;
   reasons: { code: string; message: string }[];
+  eligible: boolean;
   warning: string | null;
 }
 
@@ -157,11 +158,15 @@ export function StudyMapPage() {
                   {selected.grade && <p className="text-sm text-slate-600">Nilai terakhir: {selected.grade}</p>}
                 </div>
 
-                {selected.status === "LOCKED" && selected.reasons.length > 0 && (
-                  <section className="grid gap-2" aria-label="Alasan terkunci">
-                    <h3 className="font-semibold text-slate-800">Alasan terkunci</h3>
+                {(selected.status === "WEAK" || selected.status === "FAILED") && selected.eligible && (
+                  <p className="text-sm text-slate-600">Bisa diambil ulang.</p>
+                )}
+
+                {selected.status !== "PASSED" && selected.reasons.length > 0 && (
+                  <section className="grid gap-2" aria-label="Alasan belum bisa diambil">
+                    <h3 className="font-semibold text-slate-800">Alasan belum bisa diambil</h3>
                     {selected.reasons.map((reason) => (
-                      <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800" key={reason.code}>
+                      <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800" key={`${reason.code}:${reason.message}`}>
                         {reason.message}
                       </p>
                     ))}

@@ -6,6 +6,7 @@ import { Button, EmptyState, ErrorBox, Input, Pagination, Spinner } from "../com
 interface Thread {
   id: string;
   course: { code: string; name: string };
+  lecturers: { id: string; code: string; name: string }[];
   latestActivity: string;
 }
 
@@ -103,6 +104,9 @@ export function DiscussionsPage() {
                 to={`/discussions/${thread.id}`}
               >
                 <strong>{thread.course.code} · {thread.course.name}</strong>
+                <span className="text-sm text-slate-700">
+                  Dosen: {thread.lecturers.map((lecturer) => lecturer.name).join(", ")}
+                </span>
                 <span className="text-sm text-slate-600">
                   Aktivitas terakhir: {new Date(thread.latestActivity).toLocaleString("id-ID")}
                 </span>

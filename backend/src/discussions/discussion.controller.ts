@@ -37,9 +37,15 @@ export class DiscussionController {
     return this.discussionService.createThread(request.user.sub, dto);
   }
 
+  // Harus di atas ":id".
+  @Get("lookup")
+  lookupThread(@Query("courseId") courseId = "", @Query("lecturerIds") lecturerIds = "") {
+    return this.discussionService.findThreadId(courseId, lecturerIds.split(",").filter(Boolean));
+  }
+
   @Get(":id")
-  getThread(@Param("id") threadId: string) {
-    return this.discussionService.getThread(threadId);
+  getThread(@Req() request: AuthenticatedRequest, @Param("id") threadId: string) {
+    return this.discussionService.getThread(threadId, request.user);
   }
 
   @Post(":id/comments")

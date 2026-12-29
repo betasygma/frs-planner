@@ -21,7 +21,7 @@ export class OfferingService {
     const eligibleIds = query.onlyEligible
       ? new Set(
           (await this.academicService.getStudyMap(userId)).data
-            .filter((course) => course.status === "ELIGIBLE")
+            .filter((course) => course.eligible)
             .map((course) => course.id),
         )
       : null;

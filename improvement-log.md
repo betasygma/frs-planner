@@ -1,6 +1,6 @@
 # Improvement Log: UI/UX FRS Planner
 
-Versi: 0.5 (Tahap 2 selesai: audit fitur)
+Versi: 0.6 (Tahap 3 selesai: bug aturan bisnis)
 Basis: commit `be57f98`
 Acuan desain: `docs/ui-spec.md` versi 2.1. `features.md` mengikat sebagai batas minimum.
 
@@ -101,10 +101,10 @@ Urutan mengikuti dampak. Bila waktu terbatas, berhenti setelah tahap 3.
 | Tahap | Cakupan | Temuan | Status |
 | --- | --- | --- | --- |
 | 0 | Persetujuan spec | | Selesai |
-| 1 | Sesi, muat ulang, toast | P0-1, P0-2, P0-3 | Diterapkan; uji backend asli belum dikonfirmasi |
+| 1 | Sesi, muat ulang, toast | P0-1, P0-2, P0-3 | Selesai; uji token 30 detik sudah dilakukan |
 | 2 | Audit `features.md` | | Selesai |
-| 3 | Bug aturan bisnis, dengan test | B1 sampai B5 | Berikutnya |
-| 4 | CRUD admin (backend dan UI) | G3, G5 | Belum |
+| 3 | Bug aturan bisnis, dengan test | B1 sampai B5 | Selesai |
+| 4 | CRUD admin (backend dan UI) | G3, G5 | Berikutnya |
 | 5 | Modal | P0-4 | Belum |
 | 6 | Jadwal dan seluruh filter | P1-1 sampai P1-4, G1 | Belum |
 | 7 | Panel samping diskusi | G2 | Belum |
@@ -131,6 +131,20 @@ Halaman Diskusi dan Admin belum diaudit di browser. Audit dulu sebelum menambah 
 - Build baseline berhasil dengan dependensi yang dipasang lewat npm, bukan lockfile pnpm.
 
 ## Riwayat dan saran commit
+
+### 0.6: Tahap 3
+
+- B1: pesan bentrok menyebut kelas yang sudah ada di skema. Skema yang sudah bentrok tidak lagi menolak kelas baru yang tidak menabrak apa pun.
+- B2: status Gagal dan Lulus lemah dipertahankan; kelayakan dikirim sebagai `eligible`.
+- B3: alasan penyembunyian hanya dikirim ke admin dan penulis.
+- B4: daftar diskusi menampilkan dosen.
+- B5: key alasan terkunci dibuat unik.
+- Tombol "Diskusi" meminta konfirmasi sebelum membuat utas (`GET /threads/lookup`).
+- Test unit: 22 suite, 107 test lolos; cakupan statement 94,22%. Test e2e belum dijalankan.
+
+```bash
+git commit -m "fix: correct clash, study status, hidden reason and thread list"
+```
 
 ### 0.5: Audit `features.md`
 

@@ -62,7 +62,7 @@ describe("DiscussionService", () => {
       lecturer: { findMany: jest.fn().mockResolvedValue([]) },
     };
     const service = new DiscussionService(prisma as never);
-    const result = await service.getThread("thread-1");
+    const result = await service.getThread("thread-1", { sub: "student-1", role: "STUDENT" });
 
     expect(result.guideline).toContain("Serangan pribadi dilarang");
     expect(result.comments[0].body).toContain("dihapus");
@@ -241,7 +241,7 @@ describe("DiscussionService", () => {
     };
     const service = new DiscussionService(prisma as never);
 
-    await expect(service.getThread("missing")).rejects.toMatchObject({
+    await expect(service.getThread("missing", { sub: "student-1", role: "STUDENT" })).rejects.toMatchObject({
       status: 404,
     });
   });

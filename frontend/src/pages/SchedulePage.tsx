@@ -7,6 +7,7 @@ import { schemeErrorMessage } from "../lib/schemeErrorMessage";
 import {
   Badge,
   Button,
+  ConfirmModal,
   EmptyState,
   ErrorBox,
   Input,
@@ -90,6 +91,9 @@ export function SchedulePage() {
   const [addingSchemeId, setAddingSchemeId] = useState("");
   const [openingDiscussionId, setOpeningDiscussionId] = useState("");
   const [discussionError, setDiscussionError] = useState("");
+  const [newThreadOffering, setNewThreadOffering] = useState<Offering | null>(null);
+  const [creatingThread, setCreatingThread] = useState(false);
+  const [createThreadError, setCreateThreadError] = useState("");
   const [notice, setNotice] = useState("");
 
   useEffect(() => {
@@ -159,18 +163,36 @@ export function SchedulePage() {
     setOpeningDiscussionId(offering.id);
     setDiscussionError("");
     try {
-      const thread = await apiRequest<{ id: string }>("/threads", {
-        method: "POST",
-        body: JSON.stringify({
-          courseId: offering.course.id,
-          lecturerIds: offering.lecturers.map((lecturer) => lecturer.id),
-        }),
+      const params = new URLSearchParams({
+        courseId: offering.course.id,
+        lecturerIds: offering.lecturers.map((lecturer) => lecturer.id).join(","),
       });
-      navigate(`/discussions/${thread.id}`);
+      const found = await apiRequest<{ id: string | null }>(`/threads/lookup?${params.toString()}`);
+      if (found.id) navigate(`/discussions/${found.id}`);
+      else setNewThreadOffering(offering);
     } catch (requestError) {
       setDiscussionError(messageOf(requestError, "Gagal membuka diskusi."));
     } finally {
       setOpeningDiscussionId("");
+    }
+  }
+
+  async function createDiscussion(): Promise<void> {
+    if (!newThreadOffering) return;
+    setCreatingThread(true);
+    setCreateThreadError("");
+    try {
+      const thread = await apiRequest<{ id: string }>("/threads", {
+        method: "POST",
+        body: JSON.stringify({
+          courseId: newThreadOffering.course.id,
+          lecturerIds: newThreadOffering.lecturers.map((lecturer) => lecturer.id),
+        }),
+      });
+      navigate(`/discussions/${thread.id}`);
+    } catch (requestError) {
+      setCreateThreadError(messageOf(requestError, "Gagal membuat diskusi."));
+      setCreatingThread(false);
     }
   }
 
@@ -300,6 +322,24 @@ export function SchedulePage() {
           <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
         </>
       )}
+
+      <ConfirmModal
+        open={newThreadOffering !== null}
+        title="Buat diskusi baru?"
+        confirmLabel="Buat diskusi"
+        busyLabel="Membuat..."
+        busy={creatingThread}
+        error={createThreadError}
+        variant="primary"
+        onConfirm={() => void createDiscussion()}
+        onClose={() => {
+          setNewThreadOffering(null);
+          setCreateThreadError("");
+        }}
+      >
+        Belum ada diskusi untuk {newThreadOffering?.course.name} dengan dosen{" "}
+        {newThreadOffering?.lecturers.map((lecturer) => lecturer.name).join(", ")}.
+      </ConfirmModal>
 
       <Modal
         open={selectedOffering !== null}

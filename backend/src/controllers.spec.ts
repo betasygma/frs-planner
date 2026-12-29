@@ -67,7 +67,7 @@ describe("controllers", () => {
 
   it("delegates discussion, comment moderation, and attachment download", async () => {
     const service = Object.fromEntries([
-      "findThreads", "createThread", "getThread", "createComment", "editComment",
+      "findThreads", "findThreadId", "createThread", "getThread", "createComment", "editComment",
       "deleteComment", "hideComment", "downloadAttachment",
     ].map((method) => [method, jest.fn().mockResolvedValue({
       filePath: "file.pdf", originalName: "original.pdf", mimeType: "application/pdf",
@@ -81,7 +81,9 @@ describe("controllers", () => {
     threads.findThreads("search", "2", "5");
     threads.findThreads();
     threads.createThread(request as never, dto as never);
-    threads.getThread("thread-1");
+    threads.getThread(request as never, "thread-1");
+    threads.lookupThread("course-1", "a,b");
+    threads.lookupThread();
     threads.createComment(request as never, "thread-1", dto as never, []);
     comments.editComment(request as never, "comment-1", dto as never);
     comments.deleteComment(request as never, "comment-1");
@@ -92,7 +94,9 @@ describe("controllers", () => {
     expect(service.findThreads).toHaveBeenNthCalledWith(1, "search", 2, 5);
     expect(service.findThreads).toHaveBeenNthCalledWith(2, undefined, 1, 20);
     expect(service.createThread).toHaveBeenCalledWith("user-1", dto);
-    expect(service.getThread).toHaveBeenCalledWith("thread-1");
+    expect(service.getThread).toHaveBeenCalledWith("thread-1", request.user);
+    expect(service.findThreadId).toHaveBeenNthCalledWith(1, "course-1", ["a", "b"]);
+    expect(service.findThreadId).toHaveBeenNthCalledWith(2, "", []);
     expect(service.createComment).toHaveBeenCalledWith("user-1", "thread-1", dto, []);
     expect(service.editComment).toHaveBeenCalledWith("user-1", "comment-1", dto);
     expect(service.deleteComment).toHaveBeenCalledWith("user-1", "comment-1");

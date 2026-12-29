@@ -32,6 +32,8 @@ export interface StudyCourse {
   status: "PASSED" | "WEAK" | "FAILED" | "NOT_TAKEN" | "ELIGIBLE" | "LOCKED";
   grade: Grade | null;
   reasons: LockedReason[];
+  /** Boleh diambil pada term aktif; terpisah dari status nilai. */
+  eligible: boolean;
   warning: string | null;
 }
 
@@ -270,7 +272,8 @@ export class AcademicService {
         else if (isWeak(latest.grade)) status = "WEAK";
         else if (isFailed(latest.grade)) status = "FAILED";
       }
-      if (status === "NOT_TAKEN" || status === "WEAK" || status === "FAILED") {
+      // Status nilai percobaan terakhir (WEAK/FAILED) tidak ditimpa.
+      if (status === "NOT_TAKEN") {
         status = reasons.length === 0 ? "ELIGIBLE" : "LOCKED";
       }
 
@@ -289,6 +292,7 @@ export class AcademicService {
         status,
         grade: latest?.grade ?? null,
         reasons,
+        eligible: status !== "PASSED" && reasons.length === 0,
         warning: course.name === "Proposal Tugas Akhir" && currentSemester === 6
           ? "Jika Proposal TA diambil semester 6, Tugas Akhir harus diambil semester 7."
           : null,

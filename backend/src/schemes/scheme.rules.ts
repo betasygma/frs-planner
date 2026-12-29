@@ -23,3 +23,8 @@ export function findClash(items: MeetingTime[]): MeetingTime | null {
   }
   return null;
 }
+
+/** Kelas tersimpan yang ditabrak oleh kelas baru. */
+export function findClashWith(existing: MeetingTime[], added: MeetingTime[]): MeetingTime | null {
+  return existing.find((item) => added.some((candidate) => meetingsOverlap(item, candidate))) ?? null;
+}

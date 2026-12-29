@@ -122,7 +122,7 @@ describe("SchemeService", () => {
     };
     const academic = {
       getStudyMap: jest.fn().mockResolvedValue({
-        data: [{ id: "course-1", status: "ELIGIBLE" }],
+        data: [{ id: "course-1", status: "ELIGIBLE", eligible: true }],
       }),
       getSummary: jest.fn().mockResolvedValue({ sksLimit: 20 }),
     };

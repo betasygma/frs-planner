@@ -75,8 +75,8 @@ Button (primary, secondary, danger), Input, Select, Textarea, Card, Table, Badge
 | `/register` | Name, ITS email, password, religion. Helper text for the password rule and why religion is asked. Success message replaces the form. | Single column. |
 | `/verify?token=`, `/login` | Result or form, with a next step. | Single column. |
 | `/grades` | IPS, IPK, SKS, semester, SKS limit; add, edit, delete grade. | Summary in two columns. Below 640px each grade is a card, not a table row. |
-| `/academic/study-map` | Courses grouped by semester; status, reasons when locked; prerequisites and unlocked courses with code and name; legend. | Detail opens in a Modal. From 1024px it is a sticky side panel. |
-| `/schedule` | Search, filters (term, day, program, course, lecturer, language, semester, type, eligible only), "Reset filter", class cards, pagination. Primary: "Tambah ke skema". Secondary: "Diskusi". | Search stays visible; other filters collapse and show the active count. Email subscription sits below the list. |
+| `/academic/study-map` | Courses grouped by semester; status, reasons when not eligible; prerequisites and unlocked courses with code and name; legend. | Detail opens in a Modal. From 1024px it is a sticky side panel. |
+| `/schedule` | Search, filters (term, day, program, course, lecturer, language, semester, type, eligible only), "Reset filter", class cards, pagination. Primary: "Tambah ke skema". Secondary: "Diskusi" (asks for confirmation before creating a new thread). | Search stays visible; other filters collapse and show the active count. Email subscription sits below the list. |
 | `/schemes` | Create, rename, duplicate, delete; weekly view Senin–Jumat plus Sabtu when used; total SKS against the limit; clash and outdated reasons. | Below 1024px the week is a vertical list by day. |
 | `/discussions` | Search, list with latest activity, pagination. | Single column. |
 | `/discussions/:threadId` | Guideline, comments with one reply level, quote, edit, delete, attachments. Admin hides comments here. | Reply indent stays small; actions wrap. |

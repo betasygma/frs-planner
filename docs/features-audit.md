@@ -2,6 +2,8 @@
 
 Basis: commit `9b05894`. Metode: pembacaan kode backend dan frontend. Test backend **tidak** dijalankan (mesin Prisma tidak bisa diunduh di lingkungan audit). "Sesuai" berarti logikanya ada di kode, bukan sudah diuji.
 
+**Pembaruan (Tahap 3):** B1 sampai B5 sudah diperbaiki, dan tombol "Diskusi" kini meminta konfirmasi. Tabel di bawah menggambarkan kondisi saat audit. Test unit lolos (107); e2e belum dijalankan.
+
 ## Ringkasan
 
 | Fitur | Prioritas | Status | Catatan |

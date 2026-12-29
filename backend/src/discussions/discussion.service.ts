@@ -97,8 +97,18 @@ export class DiscussionService {
     const total = threadsFiltered.length;
     const threads = threadsFiltered.slice((safePage - 1) * safeLimit, safePage * safeLimit);
 
+    const pageLecturerIds = [...new Set(threads.flatMap((thread) => thread.lecturerKey.split("+")))];
+    const lecturers = pageLecturerIds.length > 0
+      ? await this.prisma.lecturer.findMany({
+          where: { id: { in: pageLecturerIds } },
+          select: { id: true, code: true, name: true },
+          orderBy: { code: "asc" },
+        })
+      : [];
+
     return {
       data: threads.map((thread) => ({
+        lecturers: lecturers.filter((lecturer) => thread.lecturerKey.split("+").includes(lecturer.id)),
         id: thread.id,
         course: thread.course,
         lecturerKey: thread.lecturerKey,
@@ -111,6 +121,16 @@ export class DiscussionService {
         totalPages: Math.ceil(total / safeLimit),
       },
     };
+  }
+
+  /** Cek tanpa membuat, agar UI bisa meminta konfirmasi dulu. */
+  async findThreadId(courseId: string, lecturerIds: string[]): Promise<{ id: string | null }> {
+    const lecturerKey = [...lecturerIds].sort().join("+");
+    const thread = await this.prisma.thread.findUnique({
+      where: { courseId_lecturerKey: { courseId, lecturerKey } },
+      select: { id: true },
+    });
+    return { id: thread?.id ?? null };
   }
 
   async createThread(userId: string, dto: CreateThreadDto) {
@@ -144,7 +164,7 @@ export class DiscussionService {
     }
   }
 
-  async getThread(threadId: string) {
+  async getThread(threadId: string, viewer: { sub: string; role: "STUDENT" | "ADMIN" }) {
     const thread = await this.prisma.thread.findUnique({
       where: { id: threadId },
       include: {
@@ -168,7 +188,8 @@ export class DiscussionService {
 
     const serialized = thread.comments.map((comment) => {
       if (comment.hiddenAt) {
-        return { ...comment, body: "disembunyikan oleh admin", author: comment.author, attachments: [], hiddenReason: comment.hiddenReason };
+        const canSeeReason = viewer.role === "ADMIN" || viewer.sub === comment.authorId || viewer.sub === comment.author?.id;
+        return { ...comment, body: "disembunyikan oleh admin", author: comment.author, attachments: [], hiddenReason: canSeeReason ? comment.hiddenReason : null };
       }
       if (comment.deletedAt) {
         return { ...comment, body: "Komentar telah dihapus", attachments: [], hiddenReason: null };

@@ -9,7 +9,7 @@ import { ChangeType, Prisma } from "@prisma/client";
 import { AcademicService } from "../academic/academic.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { CreateSchemeDto, RenameSchemeDto } from "./dto";
-import { findClash, MeetingTime } from "./scheme.rules";
+import { findClash, findClashWith, MeetingTime } from "./scheme.rules";
 
 const schemeInclude = {
   term: true,
@@ -203,11 +203,11 @@ export class SchemeService {
 
     const studyMap = await this.academicService.getStudyMap(userId);
     const courseStatus = studyMap.data.find((course) => course.id === offering.courseId);
-    if (!courseStatus || courseStatus.status === "LOCKED") {
-      throw new UnprocessableEntityException("Course is not eligible");
-    }
-    if (courseStatus.status === "PASSED") {
+    if (courseStatus?.status === "PASSED") {
       throw new UnprocessableEntityException("Course is already mastered");
+    }
+    if (!courseStatus?.eligible) {
+      throw new UnprocessableEntityException("Course is not eligible");
     }
 
     const summary = await this.academicService.getSummary(userId);
@@ -231,7 +231,7 @@ export class SchemeService {
       courseId: offering.courseId,
       courseName: offering.course.name,
     }));
-    const clash = findClash([...existingTimes, ...newTimes]);
+    const clash = findClashWith(existingTimes, newTimes);
     if (clash) throw new ConflictException(`Clashes with ${clash.courseName} (${clash.className})`);
 
     await this.prisma.schemeItem.create({

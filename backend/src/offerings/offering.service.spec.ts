@@ -71,7 +71,7 @@ describe("OfferingService", () => {
     };
     const academic = {
       getStudyMap: jest.fn().mockResolvedValue({
-        data: [{ id: "course-1", status: "ELIGIBLE" }],
+        data: [{ id: "course-1", status: "ELIGIBLE", eligible: true }],
       }),
     };
     const service = new OfferingService(prisma as never, academic as never);
