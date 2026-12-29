@@ -1,6 +1,6 @@
 # Improvement Log: UI/UX FRS Planner
 
-Versi: 0.6 (Tahap 3 selesai: bug aturan bisnis)
+Versi: 0.7 (Tahap 4a selesai: CRUD mata kuliah)
 Basis: commit `be57f98`
 Acuan desain: `docs/ui-spec.md` versi 2.1. `features.md` mengikat sebagai batas minimum.
 
@@ -104,7 +104,8 @@ Urutan mengikuti dampak. Bila waktu terbatas, berhenti setelah tahap 3.
 | 1 | Sesi, muat ulang, toast | P0-1, P0-2, P0-3 | Selesai; uji token 30 detik sudah dilakukan |
 | 2 | Audit `features.md` | | Selesai |
 | 3 | Bug aturan bisnis, dengan test | B1 sampai B5 | Selesai |
-| 4 | CRUD admin (backend dan UI) | G3, G5 | Berikutnya |
+| 4a | CRUD mata kuliah, prasyarat, alias | G3 (sebagian) | Selesai di kode |
+| 4b | CRUD dosen dan term, slot waktu standar | G3 (sisa), G5 | Berikutnya |
 | 5 | Modal | P0-4 | Belum |
 | 6 | Jadwal dan seluruh filter | P1-1 sampai P1-4, G1 | Belum |
 | 7 | Panel samping diskusi | G2 | Belum |
@@ -131,6 +132,28 @@ Halaman Diskusi dan Admin belum diaudit di browser. Audit dulu sebelum menambah 
 - Build baseline berhasil dengan dependensi yang dipasang lewat npm, bukan lockfile pnpm.
 
 ## Riwayat dan saran commit
+
+### 0.7: Tahap 4a
+
+Aturan hapus mata kuliah:
+
+| Dipakai oleh | Hasil |
+| --- | --- |
+| Tidak ada | Dihapus permanen. |
+| Kelas, skema, atau diskusi | Hilang dari daftar dan pilihan; kelas dihapus lunak, skema ditandai, perubahan masuk publikasi. |
+| Riwayat nilai | Hapus permanen ditolak: diarsipkan. Nilai, IPK, dan SKS tetap; kelas dihapus seperti di atas. |
+| Prasyarat mata kuliah lain | Ditolak sampai prasyarat itu dilepas. |
+
+- Mata kuliah arsip tetap bisa diisi nilainya oleh mahasiswa yang sudah punya riwayatnya.
+- Membuat mata kuliah dengan kode arsip mengaktifkannya kembali.
+- Nama lima mata kuliah bersyarat khusus tidak bisa diubah.
+- D/E tidak bisa diulang bila prasyaratnya belum tercatat lulus (aturan F3). Alasan sekarang tampil di skema dan peta studi.
+- Butuh migrasi: `20261229000000_course_soft_delete`.
+- Test unit 117 lolos; SQL migrasi diuji di PostgreSQL. e2e belum dijalankan.
+
+```bash
+git commit -m "feat(admin): manage courses and archive graded ones"
+```
 
 ### 0.6: Tahap 3
 

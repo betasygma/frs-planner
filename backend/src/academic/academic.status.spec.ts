@@ -33,3 +33,26 @@ describe("AcademicService study map status", () => {
     });
   });
 });
+
+describe("AcademicService retake and archived courses", () => {
+  const run = async (courses: object[], grades: object[]) => {
+    const prisma = {
+      user: { findUnique: jest.fn().mockResolvedValue(null) },
+      term: { findFirst: jest.fn().mockResolvedValue({ id: "t", year: 2026, type: "GASAL" }) },
+      gradeRecord: { findMany: jest.fn().mockResolvedValue(grades) },
+      course: { findMany: jest.fn().mockResolvedValue(courses) },
+    };
+    return (await new AcademicService(prisma as never).getStudyMap("u")).data;
+  };
+
+  it("lets a failed course be retaken when its prerequisite was passed", async () => {
+    const data = await run([course("base"), course("next", ["base"])], [attempt("base", "B"), attempt("next", "E")]);
+    expect(data[1]).toMatchObject({ status: "FAILED", eligible: true });
+  });
+
+  it("shows an archived course only to students who have its history", async () => {
+    const archived = [{ ...course("old"), deletedAt: new Date() }];
+    expect(await run(archived, [])).toHaveLength(0);
+    expect((await run(archived, [attempt("old", "E")]))[0]).toMatchObject({ archived: true, eligible: false });
+  });
+});

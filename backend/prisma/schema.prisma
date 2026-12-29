@@ -120,6 +120,7 @@ model Course {
   minDeptSks     Int             @default(0)
   isDepartmental Boolean         @default(true)
   religion       Religion?
+  deletedAt      DateTime?
   aliases        CourseAlias[]
   prerequisites  Prerequisite[]  @relation("CoursePrerequisites")
   prerequisiteFor Prerequisite[] @relation("PrerequisiteCourses")

@@ -34,6 +34,8 @@ export interface StudyCourse {
   reasons: LockedReason[];
   /** Boleh diambil pada term aktif; terpisah dari status nilai. */
   eligible: boolean;
+  /** Diarsipkan admin; hanya dikirim bila mahasiswa punya riwayat nilainya. */
+  archived: boolean;
   warning: string | null;
 }
 
@@ -82,6 +84,10 @@ export class AcademicService {
   async createGrade(userId: string, dto: CreateGradeDto) {
     const course = await this.prisma.course.findUnique({ where: { id: dto.courseId } });
     if (!course) throw new NotFoundException("Course not found");
+    // Mata kuliah arsip hanya boleh dilanjutkan riwayatnya.
+    if (course.deletedAt && !(await this.prisma.gradeRecord.findFirst({ where: { userId, courseId: course.id } }))) {
+      throw new NotFoundException("Course not found");
+    }
 
     const existing = await this.prisma.gradeRecord.findUnique({
       where: {
@@ -234,7 +240,10 @@ export class AcademicService {
     const departmental = departmentSks(attempts);
     const courseNames = new Map(courses.map((course) => [course.id, course.name]));
 
-    const data = courses.map((course): StudyCourse => {
+    const attempted = new Set(attempts.map((attempt) => attempt.courseId));
+    const visible = courses.filter((course) => !course.deletedAt || attempted.has(course.id));
+
+    const data = visible.map((course): StudyCourse => {
       const latest = latestAttempts(attempts).find((attempt) => attempt.courseId === course.id);
       const prerequisiteIds = course.prerequisites.map((prerequisite) => prerequisite.prereqId);
       const courseAttempt: AttemptInput = {
@@ -291,7 +300,8 @@ export class AcademicService {
         status,
         grade: latest?.grade ?? null,
         reasons,
-        eligible: status !== "PASSED" && reasons.length === 0,
+        eligible: !course.deletedAt && status !== "PASSED" && reasons.length === 0,
+        archived: Boolean(course.deletedAt),
         warning: course.name === "Proposal Tugas Akhir" && currentSemester === 6
           ? "Jika Proposal TA diambil semester 6, Tugas Akhir harus diambil semester 7."
           : null,

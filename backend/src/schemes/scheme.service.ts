@@ -207,7 +207,8 @@ export class SchemeService {
       throw new UnprocessableEntityException("Course is already mastered");
     }
     if (!courseStatus?.eligible) {
-      throw new UnprocessableEntityException("Course is not eligible");
+      const reasons = courseStatus?.reasons?.map((reason) => reason.message).join(" ");
+      throw new UnprocessableEntityException(reasons ? `Course is not eligible: ${reasons}` : "Course is not eligible");
     }
 
     const summary = await this.academicService.getSummary(userId);

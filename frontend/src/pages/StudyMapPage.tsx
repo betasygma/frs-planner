@@ -16,6 +16,7 @@ interface StudyCourse {
   grade: string | null;
   reasons: { code: string; message: string }[];
   eligible: boolean;
+  archived?: boolean;
   warning: string | null;
 }
 
@@ -51,7 +52,7 @@ export function StudyMapPage() {
 
     apiRequest<{ data: StudyCourse[] }>("/academic/study-map")
       .then((response) => {
-        if (active) setCourses(response.data);
+        if (active) setCourses(response.data.filter((course) => !course.archived));
       })
       .catch((requestError: unknown) => {
         if (active) {
@@ -132,6 +133,9 @@ export function StudyMapPage() {
                           <span className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
                             <span>{course.sks} SKS · {course.type === "CORE" ? "Wajib" : "Pilihan"}</span>
                             {course.grade && <span>Nilai terakhir: {course.grade}</span>}
+                            {(course.status === "FAILED" || course.status === "WEAK") && (
+                              <Badge tone="neutral">{course.eligible ? "Bisa diulang" : "Prasyarat belum terpenuhi"}</Badge>
+                            )}
                             {course.offeredThisTerm && <Badge tone="neutral">Ditawarkan semester ini</Badge>}
                             {isPrerequisite && <Badge tone="warning">Prasyarat pilihan</Badge>}
                             {isUnlocked && <Badge tone="success">Dibuka oleh pilihan</Badge>}

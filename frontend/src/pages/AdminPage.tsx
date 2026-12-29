@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { apiRequest } from "../api/client";
 import { Button, EmptyState, ErrorBox, Select, Spinner } from "../components/ui";
+import { CoursesTab } from "./admin/CoursesTab";
 import { ImportTab } from "./admin/ImportTab";
 import { OfferingsTab } from "./admin/OfferingsTab";
 import { PublicationTab } from "./admin/PublicationTab";
@@ -9,6 +10,7 @@ import { messageOf, termLabel, type Term } from "./admin/shared";
 
 const TABS = [
   { id: "kelas", label: "Kelas" },
+  { id: "matkul", label: "Mata kuliah" },
   { id: "impor", label: "Impor" },
   { id: "publikasi", label: "Publikasi" },
 ] as const;
@@ -47,7 +49,7 @@ export function AdminPage() {
     <main className="page grid gap-4">
       <h1 className="m-0 text-2xl font-bold">Admin</h1>
 
-      <nav aria-label="Menu admin" className="flex gap-2 border-b border-slate-200 pb-2">
+      <nav aria-label="Menu admin" className="flex flex-wrap gap-2 border-b border-slate-200 pb-2">
         {TABS.map((item) => (
           <Button
             key={item.id}
@@ -67,6 +69,8 @@ export function AdminPage() {
           <ErrorBox message={error} />
           <Button variant="secondary" onClick={() => setReloadKey((key) => key + 1)}>Coba lagi</Button>
         </div>
+      ) : tab === "matkul" ? (
+        <CoursesTab />
       ) : tab === "impor" ? (
         <ImportTab />
       ) : !termId ? (

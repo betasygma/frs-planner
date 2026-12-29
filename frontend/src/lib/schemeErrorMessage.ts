@@ -22,6 +22,9 @@ export function schemeErrorMessage(error: unknown, fallback: string): string {
       if (error.message.includes("Course is already mastered")) {
         return "Mata kuliah ini sudah dikuasai.";
       }
+      if (error.message.startsWith("Course is not eligible: ")) {
+        return `Belum bisa diambil. ${error.message.replace("Course is not eligible: ", "")}`;
+      }
       if (error.message.includes("Course is not eligible")) {
         return "Mata kuliah ini belum memenuhi syarat untuk skema.";
       }

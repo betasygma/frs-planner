@@ -23,6 +23,7 @@ type GradeValue = (typeof gradeOptions)[number];
 type TermValue = (typeof termOptions)[number];
 
 interface Course {
+  archived?: boolean;
   id: string;
   code: string;
   name: string;
@@ -386,7 +387,7 @@ export function GradesPage() {
             {courses.map((course) => (
               <option key={course.id} value={course.id}>
                 {course.code} — {course.name} ({course.sks} SKS)
-              </option>
+              {course.archived ? " (tidak aktif)" : ""}</option>
             ))}
           </Select>
           <Select

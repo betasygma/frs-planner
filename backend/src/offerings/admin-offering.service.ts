@@ -29,7 +29,7 @@ export class AdminOfferingService {
     const term = await this.prisma.term.findUnique({ where: { id: dto.termId } });
     if (!term) throw new NotFoundException("Term not found");
     const course = await this.prisma.course.findUnique({ where: { code: dto.courseCode } });
-    if (!course) throw new NotFoundException("Course not found");
+    if (!course || course.deletedAt) throw new NotFoundException("Course not found");
 
     const startMin = toMinutes(dto.startTime);
     const endMin = toMinutes(dto.endTime);
