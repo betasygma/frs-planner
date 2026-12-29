@@ -1,6 +1,6 @@
 # Improvement Log: UI/UX FRS Planner
 
-Versi: 0.10 (Tahap 6 selesai di kode: Jadwal dan filter)
+Versi: 0.12 (Tahap 7 selesai di kode: panel samping diskusi)
 Basis: commit `be57f98`
 Acuan desain: `docs/ui-spec.md` versi 2.1. `features.md` mengikat sebagai batas minimum.
 
@@ -87,7 +87,7 @@ Wajib dipenuhi. Hasil audit penuh (bug B1 sampai B5, kekurangan G1 sampai G6) ad
 | ID | `features.md` meminta | Kondisi sekarang |
 | --- | --- | --- |
 | G1 | F4: filter term, program, mata kuliah, dosen, bahasa | Terpenuhi (Tahap 6). Filter program hanya berisi `IF` karena semua kelas disimpan sebagai IF. |
-| G2 | F6: panel samping diskusi | Hanya ada halaman penuh. |
+| G2 | F6: panel samping diskusi | Terpenuhi (Tahap 7), dibuka dari Jadwal. |
 | G3 | F8 (P0): CRUD term, mata kuliah, prasyarat, alias, dosen | Endpoint admin hanya untuk baca term dan CRUD serta impor kelas. |
 
 ## Di luar cakupan
@@ -108,7 +108,7 @@ Urutan mengikuti dampak. Bila waktu terbatas, berhenti setelah tahap 3.
 | 4b | CRUD dosen dan term, slot waktu standar | G3 (sisa), G5 | Selesai; uji manual hapus dosen lolos |
 | 5 | Modal | P0-4 | Selesai |
 | 6 | Jadwal dan seluruh filter | P1-1 sampai P1-4, G1 | Selesai di kode; belum diuji dengan backend asli |
-| 7 | Panel samping diskusi | G2 | Berikutnya |
+| 7 | Panel samping diskusi | G2 | Selesai di kode; pengujian browser dan backend asli belum |
 | 8 | Skema, Peta Studi, Nilai di ponsel | P1-5 sampai P1-7, G4 | Belum |
 | 9 | Pagination endpoint | G6 | Belum |
 | 10 | Pesan error | P1-8 | Belum |
@@ -132,6 +132,21 @@ Halaman Diskusi dan Admin belum diaudit di browser. Audit dulu sebelum menambah 
 - Build baseline berhasil dengan dependensi yang dipasang lewat npm, bukan lockfile pnpm.
 
 ## Riwayat dan saran commit
+
+### 0.11: Tahap 7
+
+- G2: utas diskusi dibuka dalam panel samping dari halaman Jadwal.
+- Desktop menggunakan panel selebar 32rem; layar di bawah 768px menggunakan panel layar penuh.
+- ID utas disimpan di parameter URL `diskusi`. Membuka panel membuat entri riwayat baru sehingga tombol kembali dapat menutup panel.
+- Tersedia tautan untuk membuka utas di halaman penuh.
+- Tombol Tutup dan Escape menutup panel. Fokus dikembalikan ke tombol pemicu.
+- Draft komentar, lampiran, balasan, dan edit dipertahankan dalam memori ketika panel ditutup atau halaman diganti. Draft tidak bertahan setelah reload.
+- Tampilan utas mendukung komentar, balasan, edit, hapus, moderasi, dan lampiran.
+- Pengujian browser dan backend asli belum dicatat.
+
+```bash
+git commit -m "feat(discussion): open threads in a side panel"
+```
 
 ### 0.10: Tahap 6
 
