@@ -272,7 +272,6 @@ export class AcademicService {
         else if (isWeak(latest.grade)) status = "WEAK";
         else if (isFailed(latest.grade)) status = "FAILED";
       }
-      // Status nilai percobaan terakhir (WEAK/FAILED) tidak ditimpa.
       if (status === "NOT_TAKEN") {
         status = reasons.length === 0 ? "ELIGIBLE" : "LOCKED";
       }
