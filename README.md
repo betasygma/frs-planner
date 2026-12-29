@@ -101,6 +101,14 @@ pnpm test:cov    # coverage
 pnpm build       # backend and frontend
 ```
 
+`pnpm test:e2e` uses the test database, so apply new migrations there too (PowerShell):
+
+```powershell
+$env:DATABASE_URL="postgresql://frs:frs_password@localhost:5433/frs_planner_test"
+pnpm --filter ./backend exec prisma migrate deploy
+Remove-Item Env:DATABASE_URL
+```
+
 ## Troubleshooting
 
 ### Prisma cannot find `DATABASE_URL`

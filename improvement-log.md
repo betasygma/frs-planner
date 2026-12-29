@@ -144,7 +144,7 @@ Aturan hapus mata kuliah:
 | Riwayat nilai | Hapus permanen ditolak: diarsipkan. Nilai, IPK, dan SKS tetap; kelas dihapus seperti di atas. |
 | Prasyarat mata kuliah lain | Ditolak sampai prasyarat itu dilepas. |
 
-- Mata kuliah arsip tetap bisa diisi nilainya oleh mahasiswa yang sudah punya riwayatnya.
+- Mata kuliah arsip yang sudah pernah dinilai tetap muncul di pilihan nilai untuk semua mahasiswa (tidak di jadwal, skema, atau peta studi).
 - Membuat mata kuliah dengan kode arsip mengaktifkannya kembali.
 - Nama lima mata kuliah bersyarat khusus tidak bisa diubah.
 - D/E tidak bisa diulang bila prasyaratnya belum tercatat lulus (aturan F3). Alasan sekarang tampil di skema dan peta studi.

@@ -34,7 +34,7 @@ export interface StudyCourse {
   reasons: LockedReason[];
   /** Boleh diambil pada term aktif; terpisah dari status nilai. */
   eligible: boolean;
-  /** Diarsipkan admin; hanya dikirim bila mahasiswa punya riwayat nilainya. */
+  /** Diarsipkan admin; dikirim untuk input riwayat bila sudah pernah dinilai. */
   archived: boolean;
   warning: string | null;
 }
@@ -84,8 +84,8 @@ export class AcademicService {
   async createGrade(userId: string, dto: CreateGradeDto) {
     const course = await this.prisma.course.findUnique({ where: { id: dto.courseId } });
     if (!course) throw new NotFoundException("Course not found");
-    // Mata kuliah arsip hanya boleh dilanjutkan riwayatnya.
-    if (course.deletedAt && !(await this.prisma.gradeRecord.findFirst({ where: { userId, courseId: course.id } }))) {
+    // Arsip tanpa riwayat nilai dianggap sudah dihapus.
+    if (course.deletedAt && !(await this.prisma.gradeRecord.findFirst({ where: { courseId: course.id } }))) {
       throw new NotFoundException("Course not found");
     }
 
@@ -221,6 +221,7 @@ export class AcademicService {
     ]);
     const courses = await this.prisma.course.findMany({
       include: {
+        _count: { select: { grades: true } },
         prerequisites: { select: { prereqId: true } },
         prerequisiteFor: { select: { courseId: true } },
         offerings: {
@@ -240,8 +241,8 @@ export class AcademicService {
     const departmental = departmentSks(attempts);
     const courseNames = new Map(courses.map((course) => [course.id, course.name]));
 
-    const attempted = new Set(attempts.map((attempt) => attempt.courseId));
-    const visible = courses.filter((course) => !course.deletedAt || attempted.has(course.id));
+    // Arsip yang punya riwayat nilai (siapa pun) tetap bisa dipilih saat mengisi nilai.
+    const visible = courses.filter((course) => !course.deletedAt || (course._count?.grades ?? 0) > 0);
 
     const data = visible.map((course): StudyCourse => {
       const latest = latestAttempts(attempts).find((attempt) => attempt.courseId === course.id);

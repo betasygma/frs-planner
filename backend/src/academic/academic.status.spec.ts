@@ -50,9 +50,9 @@ describe("AcademicService retake and archived courses", () => {
     expect(data[1]).toMatchObject({ status: "FAILED", eligible: true });
   });
 
-  it("shows an archived course only to students who have its history", async () => {
-    const archived = [{ ...course("old"), deletedAt: new Date() }];
-    expect(await run(archived, [])).toHaveLength(0);
-    expect((await run(archived, [attempt("old", "E")]))[0]).toMatchObject({ archived: true, eligible: false });
+  it("offers an archived course for grade history only when it has been graded", async () => {
+    const archived = (grades: number) => [{ ...course("old"), deletedAt: new Date(), _count: { grades } }];
+    expect(await run(archived(0), [])).toHaveLength(0);
+    expect((await run(archived(3), []))[0]).toMatchObject({ archived: true, eligible: false });
   });
 });
