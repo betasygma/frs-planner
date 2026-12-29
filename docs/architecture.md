@@ -30,7 +30,7 @@ docker-compose.yml   PostgreSQL, Mailpit
 | Grades | GET, POST `/grades`; PATCH, DELETE `/grades/:id`; GET `/academic/summary`, `/academic/study-map` |
 | Offerings | GET `/offerings`, `/offerings/:id`; POST `/admin/offerings/import` |
 | Schemes | GET, POST `/schemes`; GET, PATCH, DELETE `/schemes/:id`; POST `/schemes/:id/duplicate`; POST, DELETE `/schemes/:id/items/:offeringId` |
-| Discussions | GET, POST `/threads`; GET `/threads/lookup`; admin GET, POST `/admin/courses`, PATCH, DELETE `/admin/courses/:id`; GET `/threads/:id`; POST `/threads/:id/comments`; PATCH, DELETE `/comments/:id`; GET `/attachments/:id` |
+| Discussions | GET, POST `/threads`; GET `/threads/lookup`; admin GET, POST `/admin/courses`, PATCH, DELETE `/admin/courses/:id`; admin CRUD `/admin/lecturers`, `/admin/terms` (POST `/:id/activate`); GET `/threads/:id`; POST `/threads/:id/comments`; PATCH, DELETE `/comments/:id`; GET `/attachments/:id` |
 | Admin | GET `/admin/changes`; POST `/admin/publications`; PATCH `/admin/subscription`; PATCH `/admin/comments/:id/hide` |
 
 `POST /threads/:id/comments` uses `multipart/form-data` (fields `body`, `replyToId`, `files[]`).

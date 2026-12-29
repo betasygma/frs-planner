@@ -3,6 +3,8 @@ import { useSearchParams } from "react-router-dom";
 import { apiRequest } from "../api/client";
 import { Button, EmptyState, ErrorBox, Select, Spinner } from "../components/ui";
 import { CoursesTab } from "./admin/CoursesTab";
+import { LecturersTab } from "./admin/LecturersTab";
+import { TermsTab } from "./admin/TermsTab";
 import { ImportTab } from "./admin/ImportTab";
 import { OfferingsTab } from "./admin/OfferingsTab";
 import { PublicationTab } from "./admin/PublicationTab";
@@ -11,6 +13,8 @@ import { messageOf, termLabel, type Term } from "./admin/shared";
 const TABS = [
   { id: "kelas", label: "Kelas" },
   { id: "matkul", label: "Mata kuliah" },
+  { id: "dosen", label: "Dosen" },
+  { id: "term", label: "Term" },
   { id: "impor", label: "Impor" },
   { id: "publikasi", label: "Publikasi" },
 ] as const;
@@ -32,7 +36,9 @@ export function AdminPage() {
       .then((response) => {
         if (!active) return;
         setTerms(response);
-        setTermId((response.find((term) => term.isActive) ?? response[0])?.id ?? "");
+        setTermId((current) => response.some((term) => term.id === current)
+          ? current
+          : (response.find((term) => term.isActive) ?? response[0])?.id ?? "");
       })
       .catch((requestError: unknown) => {
         if (active) setError(messageOf(requestError, "Gagal memuat term."));
@@ -62,7 +68,7 @@ export function AdminPage() {
         ))}
       </nav>
 
-      {loading ? (
+      {loading && terms.length === 0 ? (
         <Spinner label="Memuat term..." />
       ) : error ? (
         <div className="grid justify-items-start gap-3">
@@ -71,6 +77,10 @@ export function AdminPage() {
         </div>
       ) : tab === "matkul" ? (
         <CoursesTab />
+      ) : tab === "dosen" ? (
+        <LecturersTab />
+      ) : tab === "term" ? (
+        <TermsTab terms={terms} onChange={() => setReloadKey((key) => key + 1)} />
       ) : tab === "impor" ? (
         <ImportTab />
       ) : !termId ? (

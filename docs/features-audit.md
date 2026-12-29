@@ -4,6 +4,8 @@ Basis: commit `9b05894`. Metode: pembacaan kode backend dan frontend. Test backe
 
 **Pembaruan (Tahap 3):** B1 sampai B5 sudah diperbaiki, dan tombol "Diskusi" kini meminta konfirmasi. Tabel di bawah menggambarkan kondisi saat audit. Test unit lolos (107); e2e belum dijalankan.
 
+**Pembaruan (Tahap 4):** G3 dan G5 sudah dikerjakan.
+
 ## Ringkasan
 
 | Fitur | Prioritas | Status | Catatan |

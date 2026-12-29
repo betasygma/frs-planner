@@ -209,7 +209,7 @@ export class ImportService {
       for (const code of codes) {
         lecturers.push(await this.prisma.lecturer.upsert({
           where: { code },
-          update: {},
+          update: { deletedAt: null },
           create: { code, name: code },
         }));
       }

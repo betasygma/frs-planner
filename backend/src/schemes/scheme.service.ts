@@ -133,7 +133,7 @@ export class SchemeService {
     const term = dto.termId
       ? await this.prisma.term.findUnique({ where: { id: dto.termId } })
       : await this.prisma.term.findFirst({ where: { isActive: true } });
-    if (!term) throw new NotFoundException("Term not found");
+    if (!term || term.deletedAt) throw new NotFoundException("Term not found");
     try {
       const scheme = await this.prisma.scheme.create({
         data: { userId, termId: term.id, name: dto.name },

@@ -1,0 +1,2 @@
+ALTER TABLE "Term" ADD COLUMN "deletedAt" TIMESTAMP(3);
+ALTER TABLE "Lecturer" ADD COLUMN "deletedAt" TIMESTAMP(3);

@@ -46,6 +46,8 @@ const emptyForm = {
 
 type Form = typeof emptyForm;
 
+const SLOTS = ["07:00-09:30", "09:40-12:10", "12:30-15:00", "15:30-18:00"];
+
 export function OfferingsTab({ termId }: { termId: string }) {
   const [items, setItems] = useState<Offering[]>([]);
   const [search, setSearch] = useState("");
@@ -282,6 +284,19 @@ export function OfferingsTab({ termId }: { termId: string }) {
               onChange={(event) => setField("className", event.target.value)} />
             <Select label="Hari" value={form.day} onChange={(event) => setField("day", event.target.value)}>
               {DAYS.map((day) => <option key={day} value={day}>{day}</option>)}
+            </Select>
+            <Select
+              label="Slot standar"
+              value={SLOTS.includes(`${form.startTime}-${form.endTime}`) ? `${form.startTime}-${form.endTime}` : ""}
+              onChange={(event) => {
+                const [start, end] = event.target.value.split("-");
+                if (!end) return;
+                setField("startTime", start);
+                setField("endTime", end);
+              }}
+            >
+              <option value="">Jam lain</option>
+              {SLOTS.map((slot) => <option key={slot} value={slot}>{slot.replace("-", "–")}</option>)}
             </Select>
             <Input label="Jam mulai" type="time" required value={form.startTime}
               onChange={(event) => setField("startTime", event.target.value)} />

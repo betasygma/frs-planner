@@ -10,10 +10,11 @@ import { OfferingModule } from "./offerings/offering.module";
 import { SchemeModule } from "./schemes/scheme.module";
 import { DiscussionModule } from "./discussions/discussion.module";
 import { CourseModule } from "./courses/course.module";
+import { ReferenceModule } from "./reference/reference.module";
 import { PublicationModule } from "./publications/publication.module";
 
 @Module({
-  imports: [PrismaModule, AuthModule, AcademicModule, OfferingModule, SchemeModule, DiscussionModule, PublicationModule, CourseModule],
+  imports: [PrismaModule, AuthModule, AcademicModule, OfferingModule, SchemeModule, DiscussionModule, PublicationModule, CourseModule, ReferenceModule],
   controllers: [AppController],
   providers: [
     { provide: APP_GUARD, useClass: JwtAuthGuard },

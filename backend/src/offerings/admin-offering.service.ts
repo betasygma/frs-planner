@@ -22,12 +22,15 @@ export class AdminOfferingService {
   constructor(private readonly prisma: PrismaService) {}
 
   findTerms() {
-    return this.prisma.term.findMany({ orderBy: [{ year: "desc" }, { type: "desc" }] });
+    return this.prisma.term.findMany({
+      where: { deletedAt: null },
+      orderBy: [{ year: "desc" }, { type: "desc" }],
+    });
   }
 
   async create(dto: CreateOfferingDto) {
     const term = await this.prisma.term.findUnique({ where: { id: dto.termId } });
-    if (!term) throw new NotFoundException("Term not found");
+    if (!term || term.deletedAt) throw new NotFoundException("Term not found");
     const course = await this.prisma.course.findUnique({ where: { code: dto.courseCode } });
     if (!course || course.deletedAt) throw new NotFoundException("Course not found");
 
@@ -162,7 +165,7 @@ export class AdminOfferingService {
   }
 
   private async findLecturerIds(codes: string[]): Promise<string[]> {
-    const lecturers = await this.prisma.lecturer.findMany({ where: { code: { in: codes } } });
+    const lecturers = await this.prisma.lecturer.findMany({ where: { code: { in: codes }, deletedAt: null } });
     const found = new Set(lecturers.map((lecturer) => lecturer.code));
     const unknown = codes.filter((code) => !found.has(code));
     if (unknown.length > 0) {

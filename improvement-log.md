@@ -1,6 +1,6 @@
 # Improvement Log: UI/UX FRS Planner
 
-Versi: 0.7 (Tahap 4a selesai: CRUD mata kuliah)
+Versi: 0.8 (Tahap 4b selesai: CRUD dosen dan term)
 Basis: commit `be57f98`
 Acuan desain: `docs/ui-spec.md` versi 2.1. `features.md` mengikat sebagai batas minimum.
 
@@ -105,8 +105,8 @@ Urutan mengikuti dampak. Bila waktu terbatas, berhenti setelah tahap 3.
 | 2 | Audit `features.md` | | Selesai |
 | 3 | Bug aturan bisnis, dengan test | B1 sampai B5 | Selesai |
 | 4a | CRUD mata kuliah, prasyarat, alias | G3 (sebagian) | Selesai di kode |
-| 4b | CRUD dosen dan term, slot waktu standar | G3 (sisa), G5 | Berikutnya |
-| 5 | Modal | P0-4 | Belum |
+| 4b | CRUD dosen dan term, slot waktu standar | G3 (sisa), G5 | Selesai di kode |
+| 5 | Modal | P0-4 | Berikutnya |
 | 6 | Jadwal dan seluruh filter | P1-1 sampai P1-4, G1 | Belum |
 | 7 | Panel samping diskusi | G2 | Belum |
 | 8 | Skema, Peta Studi, Nilai di ponsel | P1-5 sampai P1-7, G4 | Belum |
@@ -132,6 +132,18 @@ Halaman Diskusi dan Admin belum diaudit di browser. Audit dulu sebelum menambah 
 - Build baseline berhasil dengan dependensi yang dipasang lewat npm, bukan lockfile pnpm.
 
 ## Riwayat dan saran commit
+
+### 0.8: Tahap 4b
+
+- Dosen: hapus permanen bila tidak dipakai. Bila dipakai, dilepas dari kelas term aktif (tercatat sebagai perubahan); riwayat lama dan diskusi tetap. Impor CSV mengaktifkan kembali dosen arsip.
+- Term: term aktif tidak bisa dihapus; term yang sudah punya kelas, skema, atau publikasi diarsipkan. Ada aksi mengganti term aktif.
+- Form kelas punya pilihan slot waktu standar.
+- Butuh migrasi `20261229010000_term_lecturer_soft_delete` di database utama dan test.
+- Test unit 125 lolos, cakupan statement 94,16%; SQL migrasi diuji di PostgreSQL. e2e belum dijalankan.
+
+```bash
+git commit -m "feat(admin): manage lecturers and terms"
+```
 
 ### 0.7: Tahap 4a
 
