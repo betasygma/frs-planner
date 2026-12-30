@@ -358,14 +358,15 @@ export function SchemesPage() {
 
                 <section className="grid gap-3" aria-label="Jadwal mingguan">
                   <h3 className="font-semibold text-slate-900">Jadwal mingguan</h3>
-                  <div className="overflow-x-auto">
-                    <div className="grid min-w-[900px] grid-cols-5 gap-3">
+                  {/* Di bawah 1024px hari disusun ke bawah dan hari kosong disembunyikan. */}
+                  {slots.length === 0 && <p className="text-sm text-slate-600 lg:hidden">Belum ada kelas di jadwal.</p>}
+                  <div className="grid gap-3 lg:grid-cols-5">
                       {WEEKDAYS.map((day) => {
                         const daySlots = slots
                           .filter((slot) => slot.meeting.day === day)
                           .sort((left, right) => left.meeting.startMin - right.meeting.startMin);
                         return (
-                          <section className="grid content-start gap-2 rounded-lg bg-slate-50 p-3" key={day}>
+                          <section className={`${daySlots.length > 0 ? "grid" : "hidden lg:grid"} min-w-0 content-start gap-2 rounded-lg bg-slate-50 p-3`} key={day}>
                             <h4 className="font-semibold text-slate-800">{DAY_LABELS[day]}</h4>
                             {daySlots.length > 0
                               ? daySlots.map((slot, index) => <ScheduleBlock key={`${slot.item.id}-${index}`} slot={slot} />)
@@ -373,7 +374,6 @@ export function SchemesPage() {
                           </section>
                         );
                       })}
-                    </div>
                   </div>
 
                   {saturdaySlots.length > 0 && (

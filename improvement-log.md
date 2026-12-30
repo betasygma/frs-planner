@@ -1,6 +1,6 @@
 # Improvement Log: UI/UX FRS Planner
 
-Versi: 0.15 (ZIP dikecualikan; perbaikan DOCX dan OpenDocument)
+Versi: 0.16 (Tahap 8 selesai di kode: Skema, Peta Studi, Nilai di ponsel)
 Basis: commit `be57f98`
 Acuan desain: `docs/ui-spec.md` versi 2.1. `features.md` mengikat sebagai batas minimum.
 
@@ -109,8 +109,8 @@ Urutan mengikuti dampak. Bila waktu terbatas, berhenti setelah tahap 3.
 | 5 | Modal | P0-4 | Selesai |
 | 6 | Jadwal dan seluruh filter | P1-1 sampai P1-4, G1 | Selesai; unit, e2e, dan uji manual lolos |
 | 7 | Panel samping diskusi | G2 | Selesai; unit, e2e, dan uji manual lolos |
-| 8 | Skema, Peta Studi, Nilai di ponsel | P1-5 sampai P1-7, G4 | Berikutnya |
-| 9 | Pagination endpoint | G6 | Belum |
+| 8 | Skema, Peta Studi, Nilai di ponsel | P1-5 sampai P1-7, G4 | Selesai di kode; uji dengan backend asli belum |
+| 9 | Pagination endpoint | G6 | Berikutnya |
 | 10 | Pesan error | P1-8 | Belum |
 | 11 | Preflight, ukuran sentuh, navigasi, konsistensi | P2-1 sampai P2-7 | Belum |
 
@@ -132,6 +132,18 @@ Halaman utas sudah diaudit di 375px (Tahap 7). Daftar Diskusi dan halaman Admin 
 - Build baseline berhasil dengan dependensi yang dipasang lewat npm, bukan lockfile pnpm.
 
 ## Riwayat dan saran commit
+
+### 0.16: Tahap 8
+
+- P1-5: di bawah 1024px jadwal Skema berupa daftar per hari (hari kosong disembunyikan); grid lima kolom mulai 1024px.
+- P1-6: di bawah 1024px detail Peta Studi tampil di Modal; dari 1024px panel samping menempel. Prasyarat dan mata kuliah yang dibuka menampilkan kode dan nama.
+- G4: kartu Peta Studi menampilkan kode prasyarat.
+- P1-7: di bawah 640px setiap nilai berupa kartu. Ringkasan akademik dua kolom.
+- Build frontend lolos; tidak ada perubahan backend. Chromium dengan API tiruan: tidak ada gulir samping di 375, 768, 1024, 1440px; posisi gulir dan fokus kembali setelah Modal ditutup.
+
+```bash
+git commit -m "feat(ui): make schemes, study map, and grades usable on phones"
+```
 
 ### 0.15: ZIP dan DOCX
 

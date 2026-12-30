@@ -251,6 +251,21 @@ export function GradesPage() {
     }
   }
 
+  const gradeActions = (grade: Grade) => (
+    <div className="flex flex-wrap gap-2">
+      <Button variant="secondary" onClick={() => openEditForm(grade)}>Ubah</Button>
+      <Button
+        variant="danger"
+        onClick={() => {
+          setDeleteError(null);
+          setDeleteTarget(grade);
+        }}
+      >
+        Hapus
+      </Button>
+    </div>
+  );
+
   if (isLoading && !hasLoaded) {
     return <main className="page"><Spinner label="Memuat nilai akademik..." /></main>;
   }
@@ -291,7 +306,7 @@ export function GradesPage() {
       )}
 
       {summary && (
-        <section aria-label="Ringkasan akademik" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <section aria-label="Ringkasan akademik" className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
           <Card className="grid gap-2">
             <span className="text-sm text-slate-600">IPS</span>
             <strong className="text-2xl text-slate-900">{summary.ips.toFixed(2)}</strong>
@@ -323,47 +338,55 @@ export function GradesPage() {
           <Button onClick={openCreateForm}>Tambah nilai pertama</Button>
         </EmptyState>
       ) : (
-        <Table>
-          <thead className="bg-slate-50 text-xs uppercase text-slate-600">
-            <tr>
-              <th className="px-3 py-3">Kode</th>
-              <th className="px-3 py-3">Mata kuliah</th>
-              <th className="px-3 py-3">Nilai</th>
-              <th className="px-3 py-3">Term</th>
-              <th className="px-3 py-3">SKS</th>
-              <th className="px-3 py-3">Aksi</th>
-            </tr>
-          </thead>
-          <tbody>
+        <>
+          {/* Di bawah 640px satu kartu per nilai, agar nilai, SKS, dan aksi tidak perlu digulir ke samping. */}
+          <ul aria-label="Daftar nilai" className="m-0 grid list-none gap-3 p-0 sm:hidden">
             {grades.map((grade) => (
-              <tr key={grade.id} className="border-t border-slate-200">
-                <td className="px-3 py-3 font-medium text-slate-900">{grade.course.code}</td>
-                <td className="px-3 py-3">{grade.course.name}</td>
-                <td className="px-3 py-3">
-                  <Badge tone={gradeTone(grade.grade)}>
-                    {grade.grade} · {gradeStatus(grade.grade)}
-                  </Badge>
-                </td>
-                <td className="px-3 py-3">{grade.year} {termLabel(grade.term)}</td>
-                <td className="px-3 py-3">{grade.course.sks}</td>
-                <td className="px-3 py-3">
-                  <div className="flex flex-wrap gap-2">
-                    <Button variant="secondary" onClick={() => openEditForm(grade)}>Ubah</Button>
-                    <Button
-                      variant="danger"
-                      onClick={() => {
-                        setDeleteError(null);
-                        setDeleteTarget(grade);
-                      }}
-                    >
-                      Hapus
-                    </Button>
+              <li key={grade.id}>
+                <Card className="grid gap-3">
+                  <strong className="text-sm text-slate-900 [overflow-wrap:anywhere]">{grade.course.code} · {grade.course.name}</strong>
+                  <div className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
+                    <Badge tone={gradeTone(grade.grade)}>{grade.grade} · {gradeStatus(grade.grade)}</Badge>
+                    <span>{grade.course.sks} SKS · {grade.year} {termLabel(grade.term)}</span>
                   </div>
-                </td>
-              </tr>
+                  {gradeActions(grade)}
+                </Card>
+              </li>
             ))}
-          </tbody>
-        </Table>
+          </ul>
+          <div className="hidden sm:block">
+            <Table>
+              <thead className="bg-slate-50 text-xs uppercase text-slate-600">
+                <tr>
+                  <th className="px-3 py-3">Kode</th>
+                  <th className="px-3 py-3">Mata kuliah</th>
+                  <th className="px-3 py-3">Nilai</th>
+                  <th className="px-3 py-3">Term</th>
+                  <th className="px-3 py-3">SKS</th>
+                  <th className="px-3 py-3">Aksi</th>
+                </tr>
+              </thead>
+              <tbody>
+                {grades.map((grade) => (
+                  <tr key={grade.id} className="border-t border-slate-200">
+                    <td className="px-3 py-3 font-medium text-slate-900">{grade.course.code}</td>
+                    <td className="px-3 py-3">{grade.course.name}</td>
+                    <td className="px-3 py-3">
+                      <Badge tone={gradeTone(grade.grade)}>
+                        {grade.grade} · {gradeStatus(grade.grade)}
+                      </Badge>
+                    </td>
+                    <td className="px-3 py-3">{grade.year} {termLabel(grade.term)}</td>
+                    <td className="px-3 py-3">{grade.course.sks}</td>
+                    <td className="px-3 py-3">
+                      {gradeActions(grade)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          </div>
+        </>
       )}
 
       <Modal

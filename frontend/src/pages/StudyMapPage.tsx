@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { Badge, Button, Card, EmptyState, ErrorBox, Spinner } from "../components/ui";
+import { Badge, Button, Card, EmptyState, ErrorBox, Modal, Spinner } from "../components/ui";
 import { apiRequest } from "../api/client";
+import { useMediaQuery } from "../lib/useMediaQuery";
 
 interface StudyCourse {
   id: string;
@@ -44,6 +45,7 @@ export function StudyMapPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
+  const wide = useMediaQuery("(min-width: 1024px)");
 
   useEffect(() => {
     let active = true;
@@ -83,6 +85,60 @@ export function StudyMapPage() {
   }
 
   const selected = courses.find((course) => course.id === selectedId);
+  const names = new Map(courses.map((course) => [course.code, course.name]));
+  const courseLabel = (code: string) => (names.has(code) ? `${code} · ${names.get(code)}` : code);
+
+  const detail = selected && (
+    <div className="grid gap-4">
+                <div className="grid gap-2">
+                  {wide && <h2 className="text-lg font-bold text-slate-900">{selected.code} · {selected.name}</h2>}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge tone={STATUS_TONE[selected.status]}>{STATUS_TEXT[selected.status]}</Badge>
+                    <span className="text-sm text-slate-600">
+                      Semester {selected.semester} · {selected.sks} SKS · {selected.type === "CORE" ? "Wajib" : "Pilihan"}
+                    </span>
+                  </div>
+                  {selected.grade && <p className="text-sm text-slate-600">Nilai terakhir: {selected.grade}</p>}
+                </div>
+
+                {(selected.status === "WEAK" || selected.status === "FAILED") && selected.eligible && (
+                  <p className="text-sm text-slate-600">Bisa diambil ulang.</p>
+                )}
+
+                {selected.status !== "PASSED" && selected.reasons.length > 0 && (
+                  <section className="grid gap-2" aria-label="Alasan belum bisa diambil">
+                    <h3 className="font-semibold text-slate-800">Alasan belum bisa diambil</h3>
+                    {selected.reasons.map((reason) => (
+                      <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800" key={`${reason.code}:${reason.message}`}>
+                        {reason.message}
+                      </p>
+                    ))}
+                  </section>
+                )}
+
+                <section className="grid gap-2">
+                  <h3 className="font-semibold text-slate-800">Prasyarat</h3>
+                  {selected.prerequisites.length > 0 ? (
+                    <ul className="m-0 grid gap-1 pl-5 text-sm text-slate-700">
+                      {selected.prerequisites.map((code) => <li key={code}>{courseLabel(code)}</li>)}
+                    </ul>
+                  ) : <p className="text-sm text-slate-600">Tidak ada prasyarat.</p>}
+                </section>
+
+                <section className="grid gap-2">
+                  <h3 className="font-semibold text-slate-800">Membuka mata kuliah</h3>
+                  {selected.unlocks.length > 0 ? (
+                    <ul className="m-0 grid gap-1 pl-5 text-sm text-slate-700">
+                      {selected.unlocks.map((code) => <li key={code}>{courseLabel(code)}</li>)}
+                    </ul>
+                  ) : <p className="text-sm text-slate-600">Tidak membuka mata kuliah lain.</p>}
+                </section>
+
+                {selected.warning && (
+                  <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">{selected.warning}</p>
+                )}
+    </div>
+  );
 
   return (
     <main className="page grid gap-6">
@@ -136,6 +192,7 @@ export function StudyMapPage() {
                             {(course.status === "FAILED" || course.status === "WEAK") && (
                               <Badge tone="neutral">{course.eligible ? "Bisa diulang" : "Prasyarat belum terpenuhi"}</Badge>
                             )}
+                            {course.prerequisites.length > 0 && <span>Prasyarat: {course.prerequisites.join(", ")}</span>}
                             {course.offeredThisTerm && <Badge tone="neutral">Ditawarkan semester ini</Badge>}
                             {isPrerequisite && <Badge tone="warning">Prasyarat pilihan</Badge>}
                             {isUnlocked && <Badge tone="success">Dibuka oleh pilihan</Badge>}
@@ -148,62 +205,22 @@ export function StudyMapPage() {
               ))}
           </section>
 
-          <aside aria-live="polite" className="lg:sticky lg:top-4">
-            {selected ? (
-              <Card className="grid gap-4">
-                <div className="grid gap-2">
-                  <h2 className="text-lg font-bold text-slate-900">{selected.code} · {selected.name}</h2>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge tone={STATUS_TONE[selected.status]}>{STATUS_TEXT[selected.status]}</Badge>
-                    <span className="text-sm text-slate-600">
-                      Semester {selected.semester} · {selected.sks} SKS · {selected.type === "CORE" ? "Wajib" : "Pilihan"}
-                    </span>
-                  </div>
-                  {selected.grade && <p className="text-sm text-slate-600">Nilai terakhir: {selected.grade}</p>}
-                </div>
-
-                {(selected.status === "WEAK" || selected.status === "FAILED") && selected.eligible && (
-                  <p className="text-sm text-slate-600">Bisa diambil ulang.</p>
-                )}
-
-                {selected.status !== "PASSED" && selected.reasons.length > 0 && (
-                  <section className="grid gap-2" aria-label="Alasan belum bisa diambil">
-                    <h3 className="font-semibold text-slate-800">Alasan belum bisa diambil</h3>
-                    {selected.reasons.map((reason) => (
-                      <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800" key={`${reason.code}:${reason.message}`}>
-                        {reason.message}
-                      </p>
-                    ))}
-                  </section>
-                )}
-
-                <section className="grid gap-2">
-                  <h3 className="font-semibold text-slate-800">Prasyarat</h3>
-                  {selected.prerequisites.length > 0 ? (
-                    <div className="flex flex-wrap gap-2">
-                      {selected.prerequisites.map((code) => <Badge key={code} tone="warning">{code}</Badge>)}
-                    </div>
-                  ) : <p className="text-sm text-slate-600">Tidak ada prasyarat.</p>}
-                </section>
-
-                <section className="grid gap-2">
-                  <h3 className="font-semibold text-slate-800">Membuka mata kuliah</h3>
-                  {selected.unlocks.length > 0 ? (
-                    <div className="flex flex-wrap gap-2">
-                      {selected.unlocks.map((code) => <Badge key={code} tone="success">{code}</Badge>)}
-                    </div>
-                  ) : <p className="text-sm text-slate-600">Tidak membuka mata kuliah lain.</p>}
-                </section>
-
-                {selected.warning && (
-                  <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">{selected.warning}</p>
-                )}
-              </Card>
-            ) : (
-              <EmptyState title="Pilih mata kuliah" description="Detail prasyarat dan mata kuliah yang dibuka akan tampil di sini." />
-            )}
-          </aside>
+          {wide && (
+            <aside aria-live="polite" className="sticky top-4">
+              {detail ? (
+                <Card>{detail}</Card>
+              ) : (
+                <EmptyState title="Pilih mata kuliah" description="Detail prasyarat dan mata kuliah yang dibuka akan tampil di sini." />
+              )}
+            </aside>
+          )}
         </div>
+      )}
+
+      {!wide && (
+        <Modal open={Boolean(selected)} title={selected ? courseLabel(selected.code) : ""} onClose={() => setSelectedId("")}>
+          {detail}
+        </Modal>
       )}
     </main>
   );
