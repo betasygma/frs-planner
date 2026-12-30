@@ -134,7 +134,7 @@ export function SchemesPage() {
     setError("");
 
     Promise.all([
-      apiRequest<Paginated<Scheme>>(`/schemes?page=${page}&limit=20`),
+      apiRequest<Paginated<Scheme>>(`/schemes?page=${page}&limit=10`),
       apiRequest<AcademicSummary>("/academic/summary"),
     ])
       .then(([schemeResponse, summary]) => {
