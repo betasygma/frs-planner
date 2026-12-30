@@ -6,12 +6,12 @@ const accepts = (name: string, buffer: Buffer) => {
 };
 
 describe("Attachment rules", () => {
-  it("accepts images, documents, archives, and text whose content matches", () => {
+  it("accepts images, documents, and text whose content matches", () => {
     expect(accepts("a.PNG", Buffer.from([0x89, 0x50, 0x4e, 0x47]))).toBe(true);
     expect(accepts("a.gif", Buffer.from("GIF89a"))).toBe(true);
     expect(accepts("a.webp", Buffer.from("RIFF0000WEBP"))).toBe(true);
     expect(accepts("a.pdf", Buffer.from("%PDF-1.7"))).toBe(true);
-    expect(accepts("a.docx", Buffer.from([0x50, 0x4b, 0x03, 0x04]))).toBe(true);
+    expect(accepts("a.doc", Buffer.from("d0cf11e0a1b11ae1", "hex"))).toBe(true);
     expect(accepts("a.xls", Buffer.from("d0cf11e0a1b11ae1", "hex"))).toBe(true);
     expect(accepts("catatan.md", Buffer.from("# Judul é"))).toBe(true);
   });
@@ -21,6 +21,10 @@ describe("Attachment rules", () => {
     expect(accepts("a.docx", Buffer.from("plain"))).toBe(false);
     expect(accepts("a.txt", Buffer.from([0x41, 0x00]))).toBe(false);
     expect(accepts("a.csv", Buffer.from([0xff, 0xfe, 0x41]))).toBe(false);
+  });
+
+  it("rejects ZIP archives", () => {
+    expect(accepts("a.zip", Buffer.from([0x50, 0x4b, 0x03, 0x04]))).toBe(false);
   });
 
   it.each(["a.mp3", "a.mp4", "a.svg", "a.html", "a.exe", "a.docm", "pdf", "a.constructor"])(
