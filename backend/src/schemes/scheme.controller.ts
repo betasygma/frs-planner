@@ -1,4 +1,5 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Req } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Req } from "@nestjs/common";
+import { PageQueryDto } from "../common/pagination";
 import { AuthenticatedRequest } from "../auth/jwt-auth.guard";
 import { CreateSchemeDto, RenameSchemeDto } from "./dto";
 import { SchemeService } from "./scheme.service";
@@ -8,8 +9,8 @@ export class SchemeController {
   constructor(private readonly schemeService: SchemeService) {}
 
   @Get()
-  findAll(@Req() request: AuthenticatedRequest) {
-    return this.schemeService.findAll(request.user.sub);
+  findAll(@Req() request: AuthenticatedRequest, @Query() query: PageQueryDto) {
+    return this.schemeService.findAll(request.user.sub, query);
   }
 
   @Post()

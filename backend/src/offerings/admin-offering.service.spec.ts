@@ -16,7 +16,7 @@ const dto = {
 
 function setup() {
   const prisma = {
-    term: { findUnique: jest.fn().mockResolvedValue({ id: "t1" }), findMany: jest.fn().mockResolvedValue([]) },
+    term: { findUnique: jest.fn().mockResolvedValue({ id: "t1" }), findMany: jest.fn().mockResolvedValue([]), count: jest.fn().mockResolvedValue(0) },
     course: { findUnique: jest.fn().mockResolvedValue({ id: "c1", code: "EF1", sks: 3 }) },
     lecturer: { findMany: jest.fn().mockResolvedValue([{ id: "l1", code: "AA" }]) },
     classOffering: {
@@ -31,7 +31,9 @@ function setup() {
 
 describe("AdminOfferingService", () => {
   it("lists terms", async () => {
-    await expect(setup().service.findTerms()).resolves.toEqual([]);
+    await expect(setup().service.findTerms()).resolves.toEqual({
+      data: [], meta: { page: 1, limit: 20, total: 0, totalPages: 0 },
+    });
   });
 
   it("creates a class with a CREATED change", async () => {
@@ -102,7 +104,7 @@ describe("AdminOfferingController", () => {
   it("delegates to the service", () => {
     const service = { findTerms: jest.fn(), create: jest.fn(), update: jest.fn(), remove: jest.fn() };
     const controller = new AdminOfferingController(service as never);
-    controller.findTerms();
+    controller.findTerms({ page: 1, limit: 20 });
     controller.create(dto);
     controller.update("o1", { room: "X" });
     controller.remove("o1");

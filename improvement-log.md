@@ -1,6 +1,6 @@
 # Improvement Log: UI/UX FRS Planner
 
-Versi: 0.16 (Tahap 8 selesai di kode: Skema, Peta Studi, Nilai di ponsel)
+Versi: 0.17 (Tahap 9 selesai di kode: pagination)
 Basis: commit `be57f98`
 Acuan desain: `docs/ui-spec.md` versi 2.1. `features.md` mengikat sebagai batas minimum.
 
@@ -109,9 +109,9 @@ Urutan mengikuti dampak. Bila waktu terbatas, berhenti setelah tahap 3.
 | 5 | Modal | P0-4 | Selesai |
 | 6 | Jadwal dan seluruh filter | P1-1 sampai P1-4, G1 | Selesai; unit, e2e, dan uji manual lolos |
 | 7 | Panel samping diskusi | G2 | Selesai; unit, e2e, dan uji manual lolos |
-| 8 | Skema, Peta Studi, Nilai di ponsel | P1-5 sampai P1-7, G4 | Selesai di kode; uji dengan backend asli belum |
-| 9 | Pagination endpoint | G6 | Berikutnya |
-| 10 | Pesan error | P1-8 | Belum |
+| 8 | Skema, Peta Studi, Nilai di ponsel | P1-5 sampai P1-7, G4 | Selesai; uji manual lolos |
+| 9 | Pagination endpoint | G6 | Selesai di kode; e2e belum dijalankan |
+| 10 | Pesan error | P1-8 | Berikutnya |
 | 11 | Preflight, ukuran sentuh, navigasi, konsistensi | P2-1 sampai P2-7 | Belum |
 
 Halaman utas sudah diaudit di 375px (Tahap 7). Daftar Diskusi dan halaman Admin belum; audit dulu sebelum menambah pekerjaan visual di sana.
@@ -132,6 +132,16 @@ Halaman utas sudah diaudit di 375px (Tahap 7). Daftar Diskusi dan halaman Admin 
 - Build baseline berhasil dengan dependensi yang dipasang lewat npm, bukan lockfile pnpm.
 
 ## Riwayat dan saran commit
+
+### 0.17: Tahap 9
+
+- G6: `GET /grades`, `/schemes`, `/admin/terms`, `/admin/changes` menerima `page` dan `limit` (bawaan 20, maksimum 100) dan mengembalikan `{ data, meta }`. Ini mengubah bentuk respons: frontend dan backend harus diperbarui bersamaan.
+- Nilai, Skema, dan Publikasi punya kontrol halaman. Pilihan term Admin dan pilihan skema di Jadwal mengambil semua halaman.
+- Publikasi menampilkan jumlah seluruh perubahan, sesuai yang dikirim.
+
+```bash
+git commit -m "feat(api): paginate grades, schemes, terms, and schedule changes"
+```
 
 ### 0.16: Tahap 8
 

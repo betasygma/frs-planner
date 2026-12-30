@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
+import { PageQueryDto, pageArgs, paginated } from "../common/pagination";
 import { PrismaService } from "../prisma/prisma.service";
 import { MailService } from "../mail/mail.service";
 import { PublishDto } from "./dto";
@@ -10,22 +11,21 @@ export class PublicationService {
     private readonly mailService: MailService,
   ) {}
 
-  async getChanges(termId: string) {
+  async getChanges(termId: string, query: PageQueryDto = new PageQueryDto()) {
     const term = await this.prisma.term.findUnique({ where: { id: termId } });
     if (!term) throw new NotFoundException("Term not found");
 
-    return this.prisma.scheduleChange.findMany({
-      where: {
-        publicationId: null,
-        offering: { termId },
-      },
-      include: {
-        offering: {
-          include: { course: true },
-        },
-      },
-      orderBy: { createdAt: "desc" },
-    });
+    const where = { publicationId: null, offering: { termId } };
+    const [data, total] = await Promise.all([
+      this.prisma.scheduleChange.findMany({
+        where,
+        include: { offering: { include: { course: true } } },
+        orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+        ...pageArgs(query),
+      }),
+      this.prisma.scheduleChange.count({ where }),
+    ]);
+    return paginated(data, total, query);
   }
 
   async publish(adminUserId: string, dto: PublishDto) {

@@ -1,5 +1,6 @@
 import { ConflictException, Injectable, NotFoundException, UnprocessableEntityException } from "@nestjs/common";
 import { ChangeType, Day, Prisma, Program } from "@prisma/client";
+import { PageQueryDto, pageArgs, paginated } from "../common/pagination";
 import { PrismaService } from "../prisma/prisma.service";
 import { CreateOfferingDto, UpdateOfferingDto } from "./admin-offering.dto";
 
@@ -21,11 +22,17 @@ const toTime = (value: number): string =>
 export class AdminOfferingService {
   constructor(private readonly prisma: PrismaService) {}
 
-  findTerms() {
-    return this.prisma.term.findMany({
-      where: { deletedAt: null },
-      orderBy: [{ year: "desc" }, { type: "desc" }],
-    });
+  async findTerms(query: PageQueryDto = new PageQueryDto()) {
+    const where = { deletedAt: null };
+    const [data, total] = await Promise.all([
+      this.prisma.term.findMany({
+        where,
+        orderBy: [{ year: "desc" }, { type: "desc" }],
+        ...pageArgs(query),
+      }),
+      this.prisma.term.count({ where }),
+    ]);
+    return paginated(data, total, query);
   }
 
   async create(dto: CreateOfferingDto) {

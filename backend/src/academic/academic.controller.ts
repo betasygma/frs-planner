@@ -1,4 +1,5 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Req } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Req } from "@nestjs/common";
+import { PageQueryDto } from "../common/pagination";
 import { AuthenticatedRequest } from "../auth/jwt-auth.guard";
 import { AcademicService } from "./academic.service";
 import { CreateGradeDto, UpdateGradeDto } from "./dto";
@@ -8,8 +9,8 @@ export class AcademicController {
   constructor(private readonly academicService: AcademicService) {}
 
   @Get("grades")
-  getGrades(@Req() request: AuthenticatedRequest) {
-    return this.academicService.getGrades(request.user.sub);
+  getGrades(@Req() request: AuthenticatedRequest, @Query() query: PageQueryDto) {
+    return this.academicService.getGrades(request.user.sub, query);
   }
 
   @Post("grades")

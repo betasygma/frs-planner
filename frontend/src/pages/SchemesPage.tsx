@@ -10,10 +10,12 @@ import {
   Input,
   RefreshIndicator,
   Modal,
+  Pagination,
   Spinner,
   Toast,
   ConfirmModal,
 } from "../components/ui";
+import type { Paginated } from "../lib/pagination";
 import { schemeErrorMessage } from "../lib/schemeErrorMessage";
 
 type SchemeStatus = "OK" | "CONFLICT" | "OUTDATED";
@@ -109,6 +111,8 @@ function ScheduleBlock({ slot }: { slot: ScheduledSlot }) {
 
 export function SchemesPage() {
   const [schemes, setSchemes] = useState<Scheme[]>([]);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(0);
   const [sksLimit, setSksLimit] = useState(0);
   const [name, setName] = useState("");
   const [loading, setLoading] = useState(true);
@@ -130,12 +134,18 @@ export function SchemesPage() {
     setError("");
 
     Promise.all([
-      apiRequest<Scheme[]>("/schemes"),
+      apiRequest<Paginated<Scheme>>(`/schemes?page=${page}&limit=20`),
       apiRequest<AcademicSummary>("/academic/summary"),
     ])
       .then(([schemeResponse, summary]) => {
         if (!active) return;
-        setSchemes(schemeResponse);
+        const lastPage = Math.max(schemeResponse.meta.totalPages, 1);
+        if (page > lastPage) {
+          setPage(lastPage);
+          return;
+        }
+        setSchemes(schemeResponse.data);
+        setTotalPages(schemeResponse.meta.totalPages);
         setSksLimit(summary.sksLimit);
         setHasLoaded(true);
       })
@@ -149,7 +159,7 @@ export function SchemesPage() {
     return () => {
       active = false;
     };
-  }, [reloadKey]);
+  }, [page, reloadKey]);
 
   function reload(): void {
     setReloadKey((key) => key + 1);
@@ -168,6 +178,7 @@ export function SchemesPage() {
         body: JSON.stringify({ name: trimmedName }),
       });
       setName("");
+      setPage(1);
       setToast(`Skema ${trimmedName} berhasil dibuat.`);
       reload();
     } catch (requestError) {
@@ -204,6 +215,7 @@ export function SchemesPage() {
     try {
       await apiRequest<Scheme>(`/schemes/${scheme.id}/duplicate`, { method: "POST" });
       setToast(`Skema ${scheme.name} berhasil diduplikasi.`);
+      setPage(1);
       reload();
     } catch (requestError) {
       setActionError(schemeErrorMessage(requestError, "Gagal menduplikasi skema."));
@@ -429,6 +441,8 @@ export function SchemesPage() {
           })}
         </section>
       )}
+
+      <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
 
       <Modal open={renameTarget !== null} title="Ubah nama skema" onClose={() => setRenameTarget(null)}>
         <form className="grid gap-4" onSubmit={(event) => void renameScheme(event)}>

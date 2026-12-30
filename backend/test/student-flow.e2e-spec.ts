@@ -111,6 +111,23 @@ describe("Student flows after admin changes", () => {
     expect(confirmed.body.status).toBe("OK");
   });
 
+  it("paginates grades, schemes, terms, and schedule changes", async () => {
+    const http = app.getHttpServer();
+    const meta = { page: 1, limit: 1, total: expect.any(Number), totalPages: expect.any(Number) };
+    for (const [path, auth] of [
+      ["/api/grades?", studentAuth],
+      ["/api/schemes?", studentAuth],
+      ["/api/admin/terms?", adminAuth],
+      [`/api/admin/changes?termId=${termId}&`, adminAuth],
+    ] as const) {
+      const page = await request(http).get(`${path}limit=1`).set(auth).expect(200);
+      expect(page.body.meta).toEqual(meta);
+      expect(page.body.data.length).toBeLessThanOrEqual(1);
+      await request(http).get(`${path}limit=101`).set(auth).expect(400);
+      await request(http).get(`${path}page=0`).set(auth).expect(400);
+    }
+  });
+
   it("blocks download of attachments on hidden comments", async () => {
     const http = app.getHttpServer();
     const thread = await prisma.thread.create({

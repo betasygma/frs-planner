@@ -179,6 +179,7 @@ describe("AcademicService", () => {
     const prisma = {
       gradeRecord: {
         findMany: jest.fn().mockResolvedValue([existing]),
+        count: jest.fn().mockResolvedValue(1),
         findFirst: jest.fn()
           .mockResolvedValueOnce(existing)
           .mockResolvedValueOnce(null),
@@ -200,7 +201,7 @@ describe("AcademicService", () => {
       term: "GASAL",
     });
 
-    expect(grades).toHaveLength(1);
+    expect(grades.data).toHaveLength(1);
     expect(updated.grade).toBe("A");
   });
 });

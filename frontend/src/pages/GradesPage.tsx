@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiRequestError, apiRequest } from "../api/client";
 import {
   Badge,
@@ -9,12 +9,14 @@ import {
   Input,
   RefreshIndicator,
   Modal,
+  Pagination,
   ConfirmModal,
   Select,
   Spinner,
   Table,
   Toast,
 } from "../components/ui";
+import type { Paginated } from "../lib/pagination";
 
 const gradeOptions = ["A", "AB", "B", "BC", "C", "D", "E"] as const;
 const termOptions = ["GASAL", "GENAP"] as const;
@@ -106,6 +108,9 @@ function termValueFrom(value: string): TermValue | "" {
 
 export function GradesPage() {
   const [grades, setGrades] = useState<Grade[]>([]);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(0);
+  const latestLoad = useRef(0);
   const [courses, setCourses] = useState<Course[]>([]);
   const [summary, setSummary] = useState<Summary | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -123,24 +128,34 @@ export function GradesPage() {
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const loadData = useCallback(async (): Promise<void> => {
+    // Jawaban yang tertinggal (mis. pindah halaman cepat) tidak boleh menimpa yang baru.
+    const load = ++latestLoad.current;
     setIsLoading(true);
     setLoadError(null);
     try {
       const [gradeRows, summaryData, studyMap] = await Promise.all([
-        apiRequest<Grade[]>("/grades"),
+        apiRequest<Paginated<Grade>>(`/grades?page=${page}&limit=20`),
         apiRequest<Summary>("/academic/summary"),
         apiRequest<{ data: Course[] }>("/academic/study-map"),
       ]);
-      setGrades(gradeRows);
+      if (load !== latestLoad.current) return;
+      // Halaman terakhir bisa kosong setelah nilai dihapus.
+      const lastPage = Math.max(gradeRows.meta.totalPages, 1);
+      if (page > lastPage) {
+        setPage(lastPage);
+        return;
+      }
+      setGrades(gradeRows.data);
+      setTotalPages(gradeRows.meta.totalPages);
       setSummary(summaryData);
       setCourses(studyMap.data);
       setHasLoaded(true);
     } catch (error) {
-      setLoadError(requestErrorMessage(error));
+      if (load === latestLoad.current) setLoadError(requestErrorMessage(error));
     } finally {
-      setIsLoading(false);
+      if (load === latestLoad.current) setIsLoading(false);
     }
-  }, []);
+  }, [page]);
 
   useEffect(() => {
     void loadData();
@@ -388,6 +403,8 @@ export function GradesPage() {
           </div>
         </>
       )}
+
+      <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
 
       <Modal
         open={formOpen}

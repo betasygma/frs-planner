@@ -5,6 +5,7 @@ import { useAuth } from "../auth/AuthContext";
 import { DiscussionPanel } from "../components/DiscussionPanel";
 import { SubscriptionToggle } from "../components/SubscriptionToggle";
 import { schemeErrorMessage } from "../lib/schemeErrorMessage";
+import { fetchAll } from "../lib/pagination";
 import { SEARCH_DELAY_MS } from "../lib/useDebouncedValue";
 import {
   Badge,
@@ -235,7 +236,7 @@ export function SchedulePage() {
     setSchemeError("");
     setLoadingSchemes(true);
     try {
-      const allSchemes = await apiRequest<Scheme[]>("/schemes");
+      const allSchemes = await fetchAll<Scheme>("/schemes");
       setSchemes(allSchemes.filter((scheme) => scheme.term.id === offering.term.id));
     } catch (requestError) {
       setSchemeError(schemeErrorMessage(requestError, "Gagal memuat skema."));

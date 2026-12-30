@@ -7,6 +7,7 @@ import {
 } from "@nestjs/common";
 import { ChangeType, Prisma } from "@prisma/client";
 import { AcademicService } from "../academic/academic.service";
+import { PageQueryDto, pageArgs, paginated } from "../common/pagination";
 import { PrismaService } from "../prisma/prisma.service";
 import { CreateSchemeDto, RenameSchemeDto } from "./dto";
 import { findClash, findClashWith, MeetingTime } from "./scheme.rules";
@@ -116,13 +117,18 @@ export class SchemeService {
     };
   }
 
-  async findAll(userId: string) {
-    const schemes = await this.prisma.scheme.findMany({
-      where: { userId },
-      include: schemeInclude,
-      orderBy: { createdAt: "desc" },
-    });
-    return Promise.all(schemes.map((scheme) => this.serialize(userId, scheme)));
+  async findAll(userId: string, query: PageQueryDto = new PageQueryDto()) {
+    const where = { userId };
+    const [schemes, total] = await Promise.all([
+      this.prisma.scheme.findMany({
+        where,
+        include: schemeInclude,
+        orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+        ...pageArgs(query),
+      }),
+      this.prisma.scheme.count({ where }),
+    ]);
+    return paginated(await Promise.all(schemes.map((scheme) => this.serialize(userId, scheme))), total, query);
   }
 
   async findOne(userId: string, schemeId: string) {

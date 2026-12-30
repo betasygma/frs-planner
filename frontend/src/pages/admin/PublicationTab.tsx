@@ -5,12 +5,14 @@ import {
   Card,
   EmptyState,
   ErrorBox,
+  Pagination,
   ConfirmModal,
   Textarea,
   Spinner,
   RefreshIndicator,
   Toast
 } from "../../components/ui";
+import type { Paginated } from "../../lib/pagination";
 import { messageOf } from "./shared";
 
 interface Change {
@@ -21,6 +23,10 @@ interface Change {
 
 export function PublicationTab({ termId }: { termId: string }) {
   const [changes, setChanges] = useState<Change[]>([]);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(0);
+  // Publikasi mengirim semua perubahan, bukan hanya yang tampil di halaman ini.
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [hasLoaded, setHasLoaded] = useState(false);
@@ -35,10 +41,12 @@ export function PublicationTab({ termId }: { termId: string }) {
     let active = true;
     setLoading(true);
     setLoadError("");
-    apiRequest<Change[]>(`/admin/changes?termId=${encodeURIComponent(termId)}`)
+    apiRequest<Paginated<Change>>(`/admin/changes?termId=${encodeURIComponent(termId)}&page=${page}&limit=20`)
       .then((response) => {
         if (!active) return;
-        setChanges(response);
+        setChanges(response.data);
+        setTotalPages(response.meta.totalPages);
+        setTotal(response.meta.total);
         setHasLoaded(true);
       })
       .catch((requestError: unknown) => {
@@ -50,7 +58,7 @@ export function PublicationTab({ termId }: { termId: string }) {
     return () => {
       active = false;
     };
-  }, [termId, reloadKey]);
+  }, [termId, page, reloadKey]);
 
   async function publish(): Promise<void> {
     setPublishing(true);
@@ -62,6 +70,7 @@ export function PublicationTab({ termId }: { termId: string }) {
       });
       setNotice(`${response.changeCount} perubahan dipublikasikan kepada ${response.recipientCount} penerima.`);
       setMessage("");
+      setPage(1);
       setReloadKey((key) => key + 1);
     } catch (requestError) {
       setPublishError(messageOf(requestError, "Gagal memublikasikan."));
@@ -96,7 +105,7 @@ export function PublicationTab({ termId }: { termId: string }) {
       ) : (
         <>
           <Card>
-            <h2 className="mt-0 text-lg font-semibold">{changes.length} perubahan belum dipublikasikan</h2>
+            <h2 className="mt-0 text-lg font-semibold">{total} perubahan belum dipublikasikan</h2>
             <ul className="m-0 grid max-h-80 gap-2 overflow-y-auto pl-5 text-sm">
               {changes.map((change) => (
                 <li key={change.id}>
@@ -106,6 +115,7 @@ export function PublicationTab({ termId }: { termId: string }) {
               ))}
             </ul>
           </Card>
+          <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
           <form className="grid justify-items-start gap-3" onSubmit={askConfirmation}>
             <div className="w-full">
               <Textarea
@@ -132,7 +142,7 @@ export function PublicationTab({ termId }: { termId: string }) {
         onConfirm={() => void publish()}
         onClose={() => setConfirming(false)}
       >
-        Kirim {changes.length} perubahan lewat email? Email yang sudah terkirim tidak bisa ditarik.
+        Kirim {total} perubahan lewat email? Email yang sudah terkirim tidak bisa ditarik.
       </ConfirmModal>
     </div>
   );

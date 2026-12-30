@@ -1,4 +1,5 @@
 import { IsBoolean, IsString, MinLength, MaxLength } from "class-validator";
+import { PageQueryDto } from "../common/pagination";
 
 export class PublishDto {
   @IsString()
@@ -13,4 +14,9 @@ export class PublishDto {
 export class SubscriptionDto {
   @IsBoolean()
   subscribed!: boolean;
+}
+
+export class ChangesQueryDto extends PageQueryDto {
+  @IsString()
+  termId!: string;
 }

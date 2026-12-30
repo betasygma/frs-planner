@@ -18,13 +18,16 @@ describe("SchemeService", () => {
     const prisma = {
       scheme: {
         findMany: jest.fn().mockResolvedValue([scheme()]),
+        count: jest.fn().mockResolvedValue(21),
       },
     };
     const service = new SchemeService(prisma as never, {} as never);
-    const result = await service.findAll("student-1");
+    const result = await service.findAll("student-1", { page: 2, limit: 20 });
 
-    expect(result).toHaveLength(1);
-    expect(result[0].status).toBe("OK");
+    expect(result.data).toHaveLength(1);
+    expect(result.data[0].status).toBe("OK");
+    expect(result.meta).toEqual({ page: 2, limit: 20, total: 21, totalPages: 2 });
+    expect(prisma.scheme.findMany).toHaveBeenCalledWith(expect.objectContaining({ skip: 20, take: 20 }));
   });
 
   it("returns 404 for an unknown scheme", async () => {

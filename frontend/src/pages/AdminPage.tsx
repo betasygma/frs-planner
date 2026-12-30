@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { apiRequest } from "../api/client";
+import { fetchAll } from "../lib/pagination";
 import { Button, EmptyState, ErrorBox, Select, Spinner } from "../components/ui";
 import { CoursesTab } from "./admin/CoursesTab";
 import { LecturersTab } from "./admin/LecturersTab";
@@ -32,7 +32,7 @@ export function AdminPage() {
     let active = true;
     setLoading(true);
     setError("");
-    apiRequest<Term[]>("/admin/terms")
+    fetchAll<Term>("/admin/terms")
       .then((response) => {
         if (!active) return;
         setTerms(response);

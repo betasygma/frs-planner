@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Patch, Post, Query, Req } from "@nestjs/common";
 import { AuthenticatedRequest } from "../auth/jwt-auth.guard";
 import { Roles } from "../auth/decorators";
-import { PublishDto, SubscriptionDto } from "./dto";
+import { ChangesQueryDto, PublishDto, SubscriptionDto } from "./dto";
 import { PublicationService } from "./publication.service";
 
 @Controller("admin")
@@ -10,8 +10,8 @@ export class PublicationController {
 
   @Roles("ADMIN")
   @Get("changes")
-  getChanges(@Query("termId") termId: string) {
-    return this.publicationService.getChanges(termId);
+  getChanges(@Query() query: ChangesQueryDto) {
+    return this.publicationService.getChanges(query.termId, query);
   }
 
   @Roles("ADMIN")

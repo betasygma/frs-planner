@@ -27,14 +27,14 @@ describe("controllers", () => {
     const controller = new AcademicController(service);
     const dto = { courseId: "course-1" };
 
-    controller.getGrades(request as never);
+    controller.getGrades(request as never, { page: 1, limit: 20 });
     controller.createGrade(request as never, dto as never);
     controller.updateGrade(request as never, "grade-1", dto as never);
     controller.deleteGrade(request as never, "grade-1");
     controller.getSummary(request as never);
     controller.getStudyMap(request as never);
 
-    expect(service.getGrades).toHaveBeenCalledWith("user-1");
+    expect(service.getGrades).toHaveBeenCalledWith("user-1", { page: 1, limit: 20 });
     expect(service.createGrade).toHaveBeenCalledWith("user-1", dto);
     expect(service.updateGrade).toHaveBeenCalledWith("user-1", "grade-1", dto);
     expect(service.deleteGrade).toHaveBeenCalledWith("user-1", "grade-1");
@@ -132,11 +132,12 @@ describe("controllers", () => {
     const controller = new PublicationController(service);
     const dto = { termId: "term-1", message: "update" };
 
-    controller.getChanges("term-1");
+    const query = { termId: "term-1", page: 2, limit: 5 };
+    controller.getChanges(query);
     controller.publish(request as never, dto as never);
     controller.subscribe(request as never, { subscribed: true } as never);
 
-    expect(service.getChanges).toHaveBeenCalledWith("term-1");
+    expect(service.getChanges).toHaveBeenCalledWith("term-1", query);
     expect(service.publish).toHaveBeenCalledWith("user-1", dto);
     expect(service.subscribe).toHaveBeenCalledWith("user-1", true);
   });
@@ -148,7 +149,7 @@ describe("controllers", () => {
     const controller = new SchemeController(service);
     const dto = { name: "Fall plan" };
 
-    controller.findAll(request as never);
+    controller.findAll(request as never, { page: 1, limit: 20 });
     controller.create(request as never, dto as never);
     controller.findOne(request as never, "scheme-1");
     controller.rename(request as never, "scheme-1", dto as never);
@@ -157,7 +158,7 @@ describe("controllers", () => {
     controller.addItem(request as never, "scheme-1", "offering-1");
     controller.removeItem(request as never, "scheme-1", "offering-1");
 
-    expect(service.findAll).toHaveBeenCalledWith("user-1");
+    expect(service.findAll).toHaveBeenCalledWith("user-1", { page: 1, limit: 20 });
     expect(service.create).toHaveBeenCalledWith("user-1", dto);
     expect(service.findOne).toHaveBeenCalledWith("user-1", "scheme-1");
     expect(service.rename).toHaveBeenCalledWith("user-1", "scheme-1", dto);

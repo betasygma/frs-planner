@@ -1,5 +1,6 @@
 import { ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { Grade, TermType } from "@prisma/client";
+import { PageQueryDto, pageArgs, paginated } from "../common/pagination";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuthenticatedRequest } from "../auth/jwt-auth.guard";
 import { AttemptInput, AcademicSummary, LockedReason } from "./academic.types";
@@ -73,12 +74,18 @@ export class AcademicService {
     }));
   }
 
-  async getGrades(userId: string) {
-    return this.prisma.gradeRecord.findMany({
-      where: { userId },
-      include: { course: { select: { id: true, code: true, name: true, sks: true } } },
-      orderBy: [{ year: "desc" }, { term: "desc" }, { course: { code: "asc" } }],
-    });
+  async getGrades(userId: string, query: PageQueryDto = new PageQueryDto()) {
+    const where = { userId };
+    const [data, total] = await Promise.all([
+      this.prisma.gradeRecord.findMany({
+        where,
+        include: { course: { select: { id: true, code: true, name: true, sks: true } } },
+        orderBy: [{ year: "desc" }, { term: "desc" }, { course: { code: "asc" } }, { id: "asc" }],
+        ...pageArgs(query),
+      }),
+      this.prisma.gradeRecord.count({ where }),
+    ]);
+    return paginated(data, total, query);
   }
 
   async createGrade(userId: string, dto: CreateGradeDto) {
