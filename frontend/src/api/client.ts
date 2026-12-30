@@ -1,3 +1,5 @@
+import { translateError } from "../lib/translateError";
+
 export interface ApiError {
   statusCode: number;
   message: string | string[];
@@ -42,7 +44,7 @@ function subjectOf(token: string): string | null {
 }
 
 async function requestRefresh(): Promise<string> {
-  const response = await fetch("/api/auth/refresh", {
+  const response = await safeFetch("/api/auth/refresh", {
     method: "POST",
     headers: { Accept: "application/json" },
     credentials: "include",
@@ -75,19 +77,23 @@ export function refreshAccessToken(): Promise<string> {
 
 async function requestError(response: Response): Promise<ApiRequestError> {
   const body = (await response.json().catch(() => null)) as ApiError | null;
-  const message = Array.isArray(body?.message)
-    ? body.message.join(" ")
-    : body?.message;
-  return new ApiRequestError(
-    message ?? `Permintaan gagal (${response.status})`,
-    response.status,
-  );
+  return new ApiRequestError(translateError(body?.message, response.status), response.status);
+}
+
+/** Kegagalan jaringan dari browser berbahasa Inggris ("Failed to fetch"). */
+async function safeFetch(url: string, init: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, init);
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") throw error;
+    throw new ApiRequestError("Tidak dapat terhubung ke server. Periksa koneksi lalu coba lagi.", 0);
+  }
 }
 
 async function send(path: string, options: RequestInit, headers: Headers): Promise<Response> {
   const attempt = (token: string | null) => {
     if (token) headers.set("Authorization", `Bearer ${token}`);
-    return fetch(`/api${path}`, { ...options, headers, credentials: "include" });
+    return safeFetch(`/api${path}`, { ...options, headers, credentials: "include" });
   };
 
   const usedToken = accessToken;

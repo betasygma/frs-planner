@@ -76,7 +76,7 @@ function requestErrorMessage(error: unknown): string {
     if (error.statusCode === 400) return "Data nilai tidak valid. Periksa kembali isian.";
     if (error.statusCode === 404) return "Nilai atau mata kuliah tidak ditemukan.";
     if (error.statusCode === 409) {
-      return "Nilai untuk mata kuliah dan semester tersebut sudah tercatat.";
+      return "Nilai untuk mata kuliah dan periode tersebut sudah tercatat.";
     }
   }
   return error instanceof Error ? error.message : "Permintaan gagal. Coba lagi.";
@@ -207,7 +207,7 @@ export function GradesPage() {
       errors.year = "Masukkan tahun antara 2000 dan 2100.";
     }
     if (!formValues.term) {
-      errors.term = "Pilih semester akademik.";
+      errors.term = "Pilih periode.";
     }
     setFieldErrors(errors);
     return Object.keys(errors).length === 0;
@@ -302,7 +302,7 @@ export function GradesPage() {
           <h1 className="text-2xl font-bold text-slate-900">Nilai Akademik</h1>
           {summary?.activeTerm && (
             <p className="mt-1 text-sm text-slate-600">
-              Term aktif: {summary.activeTerm.year} {termLabel(summary.activeTerm.type)}
+              Periode aktif: {summary.activeTerm.year} {termLabel(summary.activeTerm.type)}
             </p>
           )}
         </div>
@@ -376,7 +376,7 @@ export function GradesPage() {
                   <th className="px-3 py-3">Kode</th>
                   <th className="px-3 py-3">Mata kuliah</th>
                   <th className="px-3 py-3">Nilai</th>
-                  <th className="px-3 py-3">Term</th>
+                  <th className="px-3 py-3">Periode</th>
                   <th className="px-3 py-3">SKS</th>
                   <th className="px-3 py-3">Aksi</th>
                 </tr>
@@ -454,14 +454,14 @@ export function GradesPage() {
             onChange={(event) => updateFormField("year", event.target.value)}
           />
           <Select
-            label="Semester"
+            label="Periode"
             name="term"
             required
             value={formValues.term}
             error={fieldErrors.term}
             onChange={(event) => updateFormField("term", termValueFrom(event.target.value))}
           >
-            <option value="">Pilih semester</option>
+            <option value="">Pilih periode</option>
             <option value="GASAL">Gasal</option>
             <option value="GENAP">Genap</option>
           </Select>
@@ -490,7 +490,7 @@ export function GradesPage() {
         onConfirm={() => void deleteGrade()}
         onClose={() => setDeleteTarget(null)}
       >
-        Hapus nilai {deleteTarget?.course.code} — {deleteTarget?.course.name} untuk term {deleteTarget?.year}{" "}
+        Hapus nilai {deleteTarget?.course.code} — {deleteTarget?.course.name} untuk periode {deleteTarget?.year}{" "}
         {deleteTarget ? termLabel(deleteTarget.term) : ""}? Tindakan ini tidak dapat dibatalkan.
       </ConfirmModal>
     </main>

@@ -14,7 +14,7 @@ const TABS = [
   { id: "kelas", label: "Kelas" },
   { id: "matkul", label: "Mata kuliah" },
   { id: "dosen", label: "Dosen" },
-  { id: "term", label: "Term" },
+  { id: "term", label: "Periode" },
   { id: "impor", label: "Impor" },
   { id: "publikasi", label: "Publikasi" },
 ] as const;
@@ -41,7 +41,7 @@ export function AdminPage() {
           : (response.find((term) => term.isActive) ?? response[0])?.id ?? "");
       })
       .catch((requestError: unknown) => {
-        if (active) setError(messageOf(requestError, "Gagal memuat term."));
+        if (active) setError(messageOf(requestError, "Gagal memuat periode."));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -69,7 +69,7 @@ export function AdminPage() {
       </nav>
 
       {loading && terms.length === 0 ? (
-        <Spinner label="Memuat term..." />
+        <Spinner label="Memuat periode..." />
       ) : error ? (
         <div className="grid justify-items-start gap-3">
           <ErrorBox message={error} />
@@ -84,11 +84,11 @@ export function AdminPage() {
       ) : tab === "impor" ? (
         <ImportTab />
       ) : !termId ? (
-        <EmptyState title="Belum ada term" description="Jalankan seed database terlebih dahulu." />
+        <EmptyState title="Belum ada periode" description="Jalankan seed database terlebih dahulu." />
       ) : (
         <>
           <div className="w-full sm:w-64">
-            <Select label="Term" value={termId} onChange={(event) => setTermId(event.target.value)}>
+            <Select label="Periode" value={termId} onChange={(event) => setTermId(event.target.value)}>
               {terms.map((term) => <option key={term.id} value={term.id}>{termLabel(term)}</option>)}
             </Select>
           </div>

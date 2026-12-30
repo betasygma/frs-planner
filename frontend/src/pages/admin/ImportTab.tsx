@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { apiRequest } from "../../api/client";
 import { Button, Card, ErrorBox, Input, Table } from "../../components/ui";
+import { translateMessage } from "../../lib/translateError";
 import { messageOf } from "./shared";
 
 interface ImportResult {
@@ -41,7 +42,7 @@ export function ImportTab() {
     <div className="grid gap-4">
       <Card className="grid gap-4">
         <p className="m-0 text-sm text-slate-600">
-          Impor selalu masuk ke term aktif. Periksa pratinjau sebelum menyimpan.
+          Impor selalu masuk ke periode aktif. Periksa pratinjau sebelum menyimpan.
         </p>
         <Input
           label="File CSV (maks. 5 MB)"
@@ -87,7 +88,7 @@ export function ImportTab() {
                   {result.issues.map((issue) => (
                     <tr key={`${issue.line}-${issue.message}`}>
                       <td>{issue.line}</td>
-                      <td>{issue.message}</td>
+                      <td>{translateMessage(issue.message) ?? issue.message}</td>
                     </tr>
                   ))}
                 </tbody>

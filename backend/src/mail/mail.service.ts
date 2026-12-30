@@ -34,9 +34,9 @@ export class MailService {
       await transporter.sendMail({
         from: process.env.MAIL_FROM ?? "FRS Planner <no-reply@localhost>",
         to: email,
-        subject: "Verify your FRS Planner account",
-        text: `Verify your account: ${verificationUrl}`,
-        html: `<p>Verify your account: <a href="${verificationUrl}">${verificationUrl}</a></p>`,
+        subject: "Verifikasi akun FRS Planner",
+        text: `Verifikasi akun Anda: ${verificationUrl}`,
+        html: `<p>Verifikasi akun Anda: <a href="${verificationUrl}">${verificationUrl}</a></p>`,
       });
     } catch (error) {
       this.logger.error(`Verification email could not be sent: ${String(error)}`);

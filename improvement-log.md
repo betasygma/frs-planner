@@ -1,6 +1,6 @@
 # Improvement Log: UI/UX FRS Planner
 
-Versi: 0.17 (Tahap 9 selesai di kode: pagination)
+Versi: 0.18 (Tahap 10 selesai di kode: pesan dan istilah berbahasa Indonesia)
 Basis: commit `be57f98`
 Acuan desain: `docs/ui-spec.md` versi 2.1. `features.md` mengikat sebagai batas minimum.
 
@@ -110,9 +110,9 @@ Urutan mengikuti dampak. Bila waktu terbatas, berhenti setelah tahap 3.
 | 6 | Jadwal dan seluruh filter | P1-1 sampai P1-4, G1 | Selesai; unit, e2e, dan uji manual lolos |
 | 7 | Panel samping diskusi | G2 | Selesai; unit, e2e, dan uji manual lolos |
 | 8 | Skema, Peta Studi, Nilai di ponsel | P1-5 sampai P1-7, G4 | Selesai; uji manual lolos |
-| 9 | Pagination endpoint | G6 | Selesai di kode; e2e belum dijalankan |
-| 10 | Pesan error | P1-8 | Berikutnya |
-| 11 | Preflight, ukuran sentuh, navigasi, konsistensi | P2-1 sampai P2-7 | Belum |
+| 9 | Pagination endpoint | G6 | Selesai; unit, e2e, dan uji manual lolos |
+| 10 | Pesan error | P1-8 | Selesai di kode; uji manual belum |
+| 11 | Preflight, ukuran sentuh, navigasi, konsistensi | P2-1 sampai P2-7 | Berikutnya |
 
 Halaman utas sudah diaudit di 375px (Tahap 7). Daftar Diskusi dan halaman Admin belum; audit dulu sebelum menambah pekerjaan visual di sana.
 
@@ -132,6 +132,16 @@ Halaman utas sudah diaudit di 375px (Tahap 7). Daftar Diskusi dan halaman Admin 
 - Build baseline berhasil dengan dependensi yang dipasang lewat npm, bukan lockfile pnpm.
 
 ## Riwayat dan saran commit
+
+### 0.18: Tahap 10
+
+- P1-8: pesan server diterjemahkan di satu tempat (`frontend/src/lib/translateError.ts`). Pesan yang tidak dikenal jatuh ke cadangan bahasa Indonesia per status, sehingga teks Inggris tidak diteruskan. Gagal jaringan juga diterjemahkan. API tetap berbahasa Inggris.
+- Istilah "Term" di layar menjadi "Periode" ("Semester" tetap untuk semester kurikulum). Alasan kelayakan dan email verifikasi ikut diubah.
+- Di luar kendali aplikasi: tombol "Choose Files" dan balon validasi bawaan mengikuti bahasa browser. Nama kolom CSV tetap.
+
+```bash
+git commit -m "fix(ui): show Indonesian error messages and use Periode for term"
+```
 
 ### 0.17: Tahap 9
 

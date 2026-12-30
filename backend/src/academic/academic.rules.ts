@@ -119,7 +119,7 @@ export function getEligibilityReasons(
   for (const prereqId of prerequisiteAttempts(attempts, prerequisiteIds, activeYear, activeTerm)) {
     const prerequisite = attempts.find((attempt) => attempt.courseId === prereqId);
     const name = courseNames?.get(prereqId) ?? prerequisite?.courseName ?? "Mata kuliah prasyarat";
-    reasons.push({ code: "PREREQUISITE", message: `${name} belum lulus pada term sebelumnya.` });
+    reasons.push({ code: "PREREQUISITE", message: `${name} belum lulus pada periode sebelumnya.` });
   }
 
   if (course.courseName === "Kerja Praktik" || course.courseName === "Magang") {
@@ -142,7 +142,7 @@ export function getEligibilityReasons(
         isPassed(attempt.grade) &&
         compareTerm(attempt.year, attempt.term, activeYear, activeTerm) < 0,
     );
-    if (!proposalPassed) reasons.push({ code: "PROPOSAL_GATE", message: "Proposal Tugas Akhir harus lulus pada term sebelumnya." });
+    if (!proposalPassed) reasons.push({ code: "PROPOSAL_GATE", message: "Proposal Tugas Akhir harus lulus pada periode sebelumnya." });
   }
   if (course.religion && course.religion !== religion) {
     reasons.push({ code: "RELIGION", message: "Mata kuliah agama tidak sesuai agama mahasiswa." });

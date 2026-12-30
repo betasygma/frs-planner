@@ -143,7 +143,7 @@ export function LecturersTab() {
         }}
         onClose={() => setDeleting(null)}
       >
-        {deleting?.code} · {deleting?.name}. Dosen dilepas dari kelas term aktif dan skema yang memuatnya ditandai.
+        {deleting?.code} · {deleting?.name}. Dosen dilepas dari kelas periode aktif dan skema yang memuatnya ditandai.
         Riwayat kelas lama dan diskusi tetap ada.
       </ConfirmModal>
     </section>

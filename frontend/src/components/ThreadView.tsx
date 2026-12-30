@@ -60,16 +60,8 @@ const drafts = new Map<string, Draft>();
 
 function messageOf(error: unknown, fallback: string): string {
   if (error instanceof ApiRequestError) {
-    if (error.statusCode === 400) {
-      if (error.message.includes("Maximum 3 files")) return "Maksimal tiga lampiran untuk setiap komentar.";
-      if (error.message.includes("Invalid") || error.message.includes("signature")) {
-        return "Jenis atau isi berkas tidak sesuai dengan daftar yang didukung.";
-      }
-    }
-    if (error.statusCode === 413) return "Ukuran lampiran melebihi batas yang diizinkan.";
     if (error.statusCode === 403) return "Anda tidak memiliki izin untuk mengubah komentar ini.";
-    if (error.statusCode === 404) return "Diskusi atau komentar tidak ditemukan.";
-    if (error.statusCode === 409) return "Komentar ini tidak dapat diubah.";
+    if ([400, 404, 409, 413].includes(error.statusCode)) return error.message;
   }
   return error instanceof Error ? `${fallback} ${error.message}` : fallback;
 }

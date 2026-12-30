@@ -193,7 +193,7 @@ export function StudyMapPage() {
                               <Badge tone="neutral">{course.eligible ? "Bisa diulang" : "Prasyarat belum terpenuhi"}</Badge>
                             )}
                             {course.prerequisites.length > 0 && <span>Prasyarat: {course.prerequisites.join(", ")}</span>}
-                            {course.offeredThisTerm && <Badge tone="neutral">Ditawarkan semester ini</Badge>}
+                            {course.offeredThisTerm && <Badge tone="neutral">Ditawarkan periode ini</Badge>}
                             {isPrerequisite && <Badge tone="warning">Prasyarat pilihan</Badge>}
                             {isUnlocked && <Badge tone="success">Dibuka oleh pilihan</Badge>}
                           </span>

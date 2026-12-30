@@ -4,8 +4,7 @@ import { Badge, Button, ConfirmModal, ErrorBox, Input, Modal, Select, Toast } fr
 import { messageOf, termLabel, type Term } from "./shared";
 
 function errorText(error: unknown, fallback: string): string {
-  const message = messageOf(error, fallback);
-  return message.includes("already exists") ? "Term itu sudah ada." : `${fallback} ${message}`;
+  return `${fallback} ${messageOf(error, "")}`.trim();
 }
 
 export function TermsTab({ terms, onChange }: { terms: Term[]; onChange: () => void }) {
@@ -47,7 +46,7 @@ export function TermsTab({ terms, onChange }: { terms: Term[]; onChange: () => v
         method: editing === "new" ? "POST" : "PATCH",
         body: JSON.stringify({ year: Number(year), type }),
       });
-      return "Term berhasil disimpan.";
+      return "Periode berhasil disimpan.";
     }, "Gagal menyimpan.");
   }
 
@@ -57,17 +56,17 @@ export function TermsTab({ terms, onChange }: { terms: Term[]; onChange: () => v
     void run(async () => {
       if (action === "activate") {
         await apiRequest(`/admin/terms/${term.id}/activate`, { method: "POST" });
-        return "Term aktif diganti.";
+        return "Periode aktif diganti.";
       }
       const { result } = await apiRequest<{ result: string }>(`/admin/terms/${term.id}`, { method: "DELETE" });
-      return result === "ARCHIVED" ? "Term diarsipkan. Kelas dan skema lama tetap disimpan." : "Term dihapus.";
+      return result === "ARCHIVED" ? "Periode diarsipkan. Kelas dan skema lama tetap disimpan." : "Periode dihapus.";
     }, action === "activate" ? "Gagal mengaktifkan." : "Gagal menghapus.");
   }
 
   return (
     <section className="grid gap-4">
       {toast && <Toast message={toast} onDismiss={() => setToast("")} />}
-      <div><Button onClick={() => open("new")}>Tambah term</Button></div>
+      <div><Button onClick={() => open("new")}>Tambah periode</Button></div>
       <ul className="m-0 grid list-none gap-2 p-0">
         {terms.map((term) => (
           <li key={term.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white p-4">
@@ -86,7 +85,7 @@ export function TermsTab({ terms, onChange }: { terms: Term[]; onChange: () => v
         ))}
       </ul>
 
-      <Modal open={editing !== null} title={editing === "new" ? "Tambah term" : "Ubah term"} onClose={() => setEditing(null)}>
+      <Modal open={editing !== null} title={editing === "new" ? "Tambah periode" : "Ubah periode"} onClose={() => setEditing(null)}>
         <form className="grid gap-3" onSubmit={save}>
           <Input label="Tahun" type="number" min={2000} max={2100} required value={year} onChange={(event) => setYear(event.target.value)} />
           <Select label="Jenis" value={type} onChange={(event) => setType(event.target.value)}>
@@ -100,7 +99,7 @@ export function TermsTab({ terms, onChange }: { terms: Term[]; onChange: () => v
 
       <ConfirmModal
         open={confirm !== null}
-        title={confirm?.action === "activate" ? "Ganti term aktif?" : "Hapus term?"}
+        title={confirm?.action === "activate" ? "Ganti periode aktif?" : "Hapus periode?"}
         confirmLabel={confirm?.action === "activate" ? "Aktifkan" : "Hapus"}
         busyLabel="Memproses..."
         variant={confirm?.action === "activate" ? "primary" : "danger"}
@@ -111,8 +110,8 @@ export function TermsTab({ terms, onChange }: { terms: Term[]; onChange: () => v
       >
         {confirm && termLabel(confirm.term)}.{" "}
         {confirm?.action === "activate"
-          ? "Jadwal, kelayakan, dan batas SKS semua mahasiswa akan mengikuti term ini."
-          : "Term yang sudah punya kelas atau skema hanya diarsipkan."}
+          ? "Jadwal, kelayakan, dan batas SKS semua mahasiswa akan mengikuti periode ini."
+          : "Periode yang sudah punya kelas atau skema hanya diarsipkan."}
       </ConfirmModal>
     </section>
   );

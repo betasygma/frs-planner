@@ -352,16 +352,16 @@ export function SchedulePage() {
             Filter{activeCount > 0 ? ` (${activeCount} aktif)` : ""}
           </Button>
           {(activeCount > 0 || search !== "") && (
-            <Button variant="secondary" onClick={resetFilters}>Reset filter</Button>
+            <Button variant="secondary" onClick={resetFilters}>Hapus filter</Button>
           )}
         </div>
         <div id="schedule-filters" className={`${filtersOpen ? "grid" : "hidden"} gap-4 md:grid md:grid-cols-2 lg:grid-cols-4`}>
           <Select
-            label="Term"
+            label="Periode"
             value={termFilter === activeTerm?.id ? "" : termFilter}
             onChange={(event) => setFilter("term", event.target.value)}
           >
-            <option value="">{activeTerm ? `${termLabel(activeTerm)} (aktif)` : "Term aktif"}</option>
+            <option value="">{activeTerm ? `${termLabel(activeTerm)} (aktif)` : "Periode aktif"}</option>
             {options.terms.filter((term) => !term.isActive)
               .map((term) => <option key={term.id} value={term.id}>{termLabel(term)}</option>)}
           </Select>
@@ -425,7 +425,7 @@ export function SchedulePage() {
       {result === null ? (
         loading && <Spinner label="Memuat jadwal..." />
       ) : items.length === 0 ? (
-        <EmptyState title="Tidak ada kelas" description="Coba ubah pencarian atau tekan Reset filter." />
+        <EmptyState title="Tidak ada kelas" description="Coba ubah pencarian atau tekan Hapus filter." />
       ) : (
         <>
           <p className="m-0 text-sm text-slate-600">Menampilkan {items.length} dari {result.meta.total} kelas.</p>
@@ -519,8 +519,8 @@ export function SchedulePage() {
               <ErrorBox message={schemeError} />
             ) : matchingSchemes.length === 0 ? (
               <EmptyState
-                title="Belum ada skema untuk semester ini"
-                description="Buat skema semester ini terlebih dahulu untuk menambahkan kelas."
+                title="Belum ada skema untuk periode ini"
+                description="Buat skema periode ini terlebih dahulu untuk menambahkan kelas."
               >
                 <Link className="font-semibold text-blue-700 underline" to="/schemes">Buka skema jadwal</Link>
               </EmptyState>
