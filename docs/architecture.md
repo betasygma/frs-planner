@@ -28,15 +28,18 @@ docker-compose.yml   PostgreSQL, Mailpit
 | --- | --- |
 | Auth | POST `/auth/register`, `/auth/verify`, `/auth/login`, `/auth/refresh`, `/auth/logout`; GET `/auth/me` |
 | Grades | GET, POST `/grades`; PATCH, DELETE `/grades/:id`; GET `/academic/summary`, `/academic/study-map` |
-| Offerings | GET `/offerings`, `/offerings/:id`; POST `/admin/offerings/import` |
+| Offerings | GET `/offerings`, `/offerings/filters`, `/offerings/:id`; admin POST `/admin/offerings`, PATCH, DELETE `/admin/offerings/:id`, POST `/admin/offerings/import` |
 | Schemes | GET, POST `/schemes`; GET, PATCH, DELETE `/schemes/:id`; POST `/schemes/:id/duplicate`; POST, DELETE `/schemes/:id/items/:offeringId` |
-| Discussions | GET, POST `/threads`; GET `/threads/lookup`; admin GET, POST `/admin/courses`, PATCH, DELETE `/admin/courses/:id`; admin CRUD `/admin/lecturers`, `/admin/terms` (POST `/:id/activate`); GET `/threads/:id`; POST `/threads/:id/comments`; PATCH, DELETE `/comments/:id`; GET `/attachments/:id` |
+| Discussions | GET, POST `/threads`; GET `/threads/lookup`, `/threads/:id`; POST `/threads/:id/comments`; PATCH, DELETE `/comments/:id`; GET `/attachments/:id` |
+| Admin data | GET, POST `/admin/courses`, PATCH, DELETE `/admin/courses/:id`; same CRUD for `/admin/lecturers`; GET, POST `/admin/terms`, PATCH, DELETE `/admin/terms/:id`, POST `/admin/terms/:id/activate` |
 | Admin | GET `/admin/changes`; POST `/admin/publications`; PATCH `/admin/subscription`; PATCH `/admin/comments/:id/hide` |
 
 `POST /threads/:id/comments` uses `multipart/form-data` (fields `body`, `replyToId`, `files[]`).
 
 ## Current frontend routes
-The frontend exposes registration, email verification, login, Grades (summary and grade create/edit/delete), Study Map (status, prerequisite, and unlock highlighting), Schedule (search, filters, pagination, add-to-scheme, and discussion navigation), Schemes (create, rename, duplicate, delete, class management, weekly grid, and SKS totals), Discussions (searchable paginated list, thread details, replies, comment management, and attachments), and Admin (publication form). All feature routes require authentication; the Admin route and navigation link are restricted to `ADMIN`.
+`GET /grades`, `/schemes`, `/admin/terms` and `/admin/changes` take `page` and `limit` and return `{ data, meta }`.
+
+The frontend exposes registration, email verification, login, Grades (summary and grade create/edit/delete), Study Map (status, prerequisite, and unlock highlighting), Schedule (search, filters, pagination, add-to-scheme, and a discussion side panel), Schemes (create, rename, duplicate, delete, class management, weekly view, and SKS totals), Discussions (searchable paginated list, thread details, replies, comment management, and attachments), and Admin (terms, courses, lecturers, classes, import, publication). All feature routes require authentication; the Admin route and navigation link are restricted to `ADMIN`.
 
 The access token is held in memory and restored through `POST /auth/refresh` using the httpOnly refresh cookie. A 401 clears the in-memory session and redirects protected routes to login. Admin class CRUD and discussion moderation screens are not currently present.
 

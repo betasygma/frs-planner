@@ -39,6 +39,7 @@ model Term {
   year     Int                  // 2026 = academic year 2026/2027
   type     TermType
   isActive Boolean  @default(false)
+  deletedAt DateTime?          // soft delete (archived)
   @@unique([year, type])
 }
 
@@ -56,6 +57,7 @@ model Course {
   minDeptSks     Int        @default(0)
   isDepartmental Boolean    @default(true)
   religion       Religion?
+  deletedAt      DateTime?              // soft delete (archived)
 }
 
 model Prerequisite {
@@ -76,6 +78,7 @@ model Lecturer {
   id   String @id @default(uuid())
   code String @unique
   name String
+  deletedAt DateTime?          // soft delete (archived)
 }
 
 model ClassOffering {

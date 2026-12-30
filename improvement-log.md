@@ -1,8 +1,111 @@
 # Improvement Log: UI/UX FRS Planner
 
-Versi: 0.18 (Tahap 10 selesai di kode: pesan dan istilah berbahasa Indonesia)
+Versi: 0.21 (keputusan, rencana Tahap 11 sampai 18, dan dokumen diselaraskan; belum ada perubahan kode)
 Basis: commit `be57f98`
 Acuan desain: `docs/ui-spec.md` versi 2.1. `features.md` mengikat sebagai batas minimum.
+
+## Mulai di sini (serah terima ke sesi baru)
+
+**Proyek.** FRS Planner, <https://github.com/betasygma/frs-planner>. NestJS, Prisma, PostgreSQL di `backend/`; React 19, Vite, Tailwind 4 di `frontend/`. Aturan produk: `docs/features.md`. Spec UI: `docs/ui-spec.md` versi 3.0.
+
+**Posisi.** Tahap 1 sampai 10 selesai dan lolos uji (142 test unit, 14 e2e, uji manual). Commit `main` terakhir yang diperiksa: `38a3419`. **Berikutnya: Tahap 11.** Jawab dulu "Pertanyaan terbuka" yang menyangkut tahap tersebut.
+
+**Cara kerja yang diminta pemilik.**
+
+- Jawaban berbahasa Indonesia; tantang asumsi yang lemah sebelum setuju.
+- Satu tahap per patch: berkas `.patch` untuk `git am`, `improvement-log.md` yang diperbarui, dan panduan uji terminal (PowerShell) serta manual web.
+- Ambil `main` terbaru sebelum bekerja. Pemilik kadang mengubah sendiri (contoh: ZIP dikecualikan dari lampiran). Jangan kembalikan perubahannya.
+- Jangan membuat patch bila diminta analisis atau rencana saja.
+- Alat pemilik: chat web Claude dan Copilot di VS Code.
+
+**Verifikasi tiap tahap.** `pnpm build`, `pnpm test:cov`, `pnpm test:e2e` (dijalankan pemilik bila lingkungan asisten tidak bisa). Tata letak di 375, 768, 1024, 1440px.
+
+**Catatan lingkungan asisten.** Engine Prisma tidak bisa diunduh: `prisma generate` berjalan dengan `PRISMA_SCHEMA_ENGINE_BINARY` dan `PRISMA_QUERY_ENGINE_LIBRARY` menunjuk berkas tiruan; e2e tidak bisa dijalankan. Uji browser memakai `vite preview` dan Playwright dengan API tiruan. Rute Peta Studi: `/academic/study-map`.
+
+## Keputusan final (versi 0.20)
+
+| ID | Topik | Keputusan |
+| --- | --- | --- |
+| K1 | Periode nilai | Hanya sampai periode aktif. Tidak ada batas "+2 semester": semester MK di kurikulum bukan waktu pengambilan. Nilai lulus sampai periode aktif memenuhi prasyarat (ubah F2/F3). |
+| K2 | Semester sebelum masuk | Tulis "Belum mulai", bukan 0 atau negatif. |
+| K3 | Ambil bersama prasyarat | Cukup dicentang mahasiswa sebagai "izin dosen wali", ditandai di skema. |
+| K4 | Ambang prasyarat | Minimal C. D dan E tidak lulus. Kolom `min_grade` di CSV tetap diabaikan. |
+| D1 | Urutan | Logika (11 sampai 13) sebelum tampilan. |
+| D2 | Data lama | Nilai dengan tahun salah diperbaiki manual, tanpa migrasi otomatis. |
+| D3 | Komponen | Pakai pustaka headless `@headlessui/react` (Combobox, Listbox, Menu, Dialog, Checkbox) dan ikon `lucide-react`. Ini mengubah aturan lama "tanpa dependency baru": combobox buatan sendiri mahal dirawat dan mudah gagal di keyboard serta ponsel. |
+| D4 | Diskusi | Pola media sosial yang minimalis: tanpa kartu dan tanpa garis pemisah (pemisahan lewat jarak dan indentasi balasan), "Balas" berupa teks, aksi lain di menu ⋯, kotak tulis ringkas menempel di bawah, ada "Suka". |
+| D5 | Home | Halaman baru dengan hero sapaan, info akun, dan publikasi di bagian bawah hero. |
+| D6 | Ukuran berhasil | Di 375x740 terlihat minimal 2 kartu kelas dan 3 komentar pendek. |
+| D7 | Tipografi | Susun ulang skala dari awal (lihat bawah). |
+| D8 | Gaya | Ikuti rekomendasi `ui-ux-pro-max`: minimalis/Swiss, teal dengan aksen oranye, Plus Jakarta Sans. Menggantikan keputusan `system-ui` dan warna biru. |
+
+## Arah desain
+
+Keluaran `ui-ux-pro-max` (variance 2, motion 2, density 7): gaya Minimalism & Swiss; primer `#0D9488`, sekunder `#14B8A6`, aksen `#EA580C`, latar `#F0FDFA`, teks `#134E4A`, muted `#475569`, border `#99F6E4`, destruktif `#DC2626`.
+
+Penyesuaian wajib:
+
+| Masalah | Penyesuaian |
+| --- | --- |
+| Teks putih di `#0D9488` hanya 3,74:1 | Tombol dan tautan memakai teal `#0F766E` (5,47:1). |
+| Teks putih di `#EA580C` hanya 3,56:1 | Aksen hanya untuk hiasan, atau teksnya hitam. |
+| Border `#99F6E4` 1,26:1 | Cukup untuk hiasan; batas input perlu lebih gelap (minimal 3:1). |
+| Teal dan oranye berbenturan dengan warna status | "Dikuasai", "Bisa diambil", "Lemah", "Terkunci" tetap dibedakan dengan label dan ikon, bukan warna saja. |
+| Google Fonts = permintaan pihak ketiga | Host sendiri lewat `@fontsource-variable/plus-jakarta-sans`. |
+
+Skala tipografi usulan (ponsel / desktop):
+
+| Peran | Ukuran |
+| --- | --- |
+| Keterangan, badge | 12px |
+| Teks pendukung | 13px |
+| Teks isi | 14px |
+| Judul kartu | 15px / 16px |
+| Judul bagian | 16px / 18px |
+| Judul halaman | 20px / 24px |
+| Input dan select | 16px / 14px (16px di ponsel mencegah zoom iOS) |
+
+Teks isi 14px lebih kecil dari saran dasar 16px; ini pilihan sadar, jadi uji keterbacaan di perangkat asli. Target sentuh tetap minimal 44px, kontras teks 4,5:1, tanpa emoji sebagai ikon, hormati `prefers-reduced-motion`.
+
+Temuan tampilan yang sudah diverifikasi: preflight Tailwind tidak dimuat; font masih Arial; judul kartu jadwal `h2` sekitar 24px; `Card` memakai `p-6` termasuk tiap komentar; sampai 4 tombol berbingkai per komentar; Jadwal memakai 8 select bawaan.
+
+Keluhan pengguna yang dicoba: susah mencari opsi; terlalu sering menggulir karena jarak dan font besar; tata letak Diskusi seperti web lama.
+
+## Tahapan 11 sampai 18
+
+| Tahap | Isi | Sumber | Selesai bila |
+| --- | --- | --- | --- |
+| 11 | Label "Gasal 2026/2027"; nilai hanya dari periode masuk sampai aktif; prasyarat menghitung periode aktif; "Belum mulai"; Gasal/Genap terisi otomatis dari kolom `semester` | A1, A2, A3, A8, R1 | Kasus ML, PPL, dan Simulasi terbuka dengan data yang benar; isian manual tidak ditimpa; `features.md` diperbarui |
+| 12 | Skema divalidasi ulang; periode lama hanya baca; ambil bersama prasyarat | A4, A5, R3 | Skema yang jadi tak layak atau lewat SKS ditandai; menghapus prasyarat menandai turunannya |
+| 13 | Seed aman; rahasia wajib; alias Topik Khusus; moderasi; pesan nama skema | A6, A7, A12, A14, A16 | Seed dua kali tidak mengubah data admin; start gagal tanpa rahasia |
+| 14 | Fondasi tampilan: preflight, font, warna, skala, spacing, kartu, tombol, ikon; perbarui `ui-spec.md` | P2-1, P2-2, P2-4, P2-5, D7, D8 | Screenshot sebelum dan sesudah semua halaman; kontras dan target sentuh lolos |
+| 15 | Combobox, listbox, checkbox modern; pencarian MK saat tambah nilai; filter diringkas menjadi chip aktif dan panel; pencarian di Nilai dan Peta Studi | R2, D3 | Semua bisa dipakai lewat keyboard; pencarian Nilai dilakukan di server karena berhalaman |
+| 16 | 16a: "Suka" (tabel, migrasi, endpoint, `features.md` F6). 16b: tata letak Diskusi baru | D4, D6 | 3 komentar pendek terlihat di 375x740; satu pengguna satu suka per komentar |
+| 17 | Home, navigasi, skip link, judul tab, form daftar, label hari | D5, P2-3, P2-6, P2-7, A17 | Home menjadi halaman awal; 2 kartu kelas terlihat di Jadwal |
+| 18 | Ketahanan publikasi, impor, token, pendaftaran | A9, A10, A11, A15 | Test untuk kegagalan sebagian |
+
+A13 (verifikasi 8 kode MK ke kurikulum) dikerjakan pemilik. A18 (test) dicicil di tiap tahap.
+
+### Rancangan Home
+
+| Bagian | Isi | Data |
+| --- | --- | --- |
+| Hero | Sapaan, nama, NRP, angkatan, periode aktif | `GET /auth/me` perlu ditambah `nrp`, `entryYear`, `entryTerm` |
+| Ringkasan | Semester, batas SKS, SKS lulus, IPK | `GET /academic/summary` |
+| Bawah hero | 3 publikasi jadwal terbaru periode aktif | **Endpoint baru** `GET /publications`; saat ini hanya admin yang punya akses publikasi |
+| Di bawahnya | Skema periode aktif dengan status bentrok atau kedaluwarsa | `GET /schemes` |
+| Jalan pintas | Jadwal, Peta Studi, Nilai | – |
+
+Tidak dimasukkan: seluruh Peta Studi, umpan diskusi, dan grafik (butuh endpoint baru atau datanya terlalu sedikit). Admin tidak memerlukan hero akademik.
+
+## Pertanyaan terbuka (beserta saran)
+
+| ID | Tahap | Pertanyaan | Saran |
+| --- | --- | --- | --- |
+| T1 | 16 | Hanya "Suka", atau beberapa reaksi? | Hanya "Suka": satu tabel, satu tombol. |
+| T2 | 17 | Navigasi ponsel: menu seperti sekarang atau bilah bawah? | Bilah bawah: Home, Jadwal, Skema, Diskusi, Lainnya (Nilai, Peta Studi). Maksimal 5. |
+| T3 | 17 | Publikasi di Home tampil untuk semua mahasiswa? | Ya, sebagai pengumuman; tanpa daftar penerima. |
+| T4 | 14 | Mode gelap? | Tidak sekarang; siapkan token warna agar mudah ditambah. |
 
 ## Tujuan dan ukuran berhasil
 
@@ -65,6 +168,8 @@ Risiko preflight (P2-1):
 
 ## Keputusan desain
 
+> Untuk font, warna, tipografi, dan dependency, bagian "Keputusan final (versi 0.20)" menggantikan yang di sini.
+
 Aturan desain ada di `docs/ui-spec.md` versi 2. Perubahan dari versi 1:
 
 | Perubahan | Alasan |
@@ -90,6 +195,53 @@ Wajib dipenuhi. Hasil audit penuh (bug B1 sampai B5, kekurangan G1 sampai G6) ad
 | G2 | F6: panel samping diskusi | Terpenuhi (Tahap 7), dibuka dari Jadwal. |
 | G3 | F8 (P0): CRUD term, mata kuliah, prasyarat, alias, dosen | Endpoint admin hanya untuk baca term dan CRUD serta impor kelas. |
 
+## Audit logika (versi 0.19)
+
+Basis: commit `38a3419`. Bukti: **T** = dijalankan, **K** = dibaca dari kode atau data.
+
+### Kritis dan tinggi
+
+| ID | Masalah | Bukti | Saran perbaikan |
+| --- | --- | --- | --- |
+| A1 | Tahun periode disimpan sebagai tahun awal akademik ("2026 Genap" = Feb-Jul 2027), tetapi ditampilkan seperti tahun kalender. Nilai Feb-Jul 2026 yang diisi "2026 Genap" dibaca sebagai periode sesudah Gasal 2026, sehingga prasyarat tetap terkunci. Ini dugaan penyebab kasus Pembelajaran Mesin dan Perancangan Perangkat Lunak. | T (aturan), K (dugaan pada data pengguna) | Tampilkan "Gasal 2026/2027" dan "Genap 2026/2027" di semua layar, ringkasan perubahan, dan form. Penyimpanan tetap. Koreksi nilai lama yang tahunnya salah. |
+| A2 | Prasyarat hanya dihitung dari periode sebelum periode aktif (sesuai F3), sedangkan status "Dikuasai", IPK, dan SKS lulus menghitung semua periode. Tampilannya bertentangan. | T | Keputusan K1. Ubah `features.md` F3 bersamaan. |
+| A3 | Nilai menerima tahun 2000-2100: sebelum masuk atau jauh di depan. Nilai masa depan menjadi percobaan terakhir dan mengubah IPK. | T | Tolak periode sebelum periode masuk; batasi periode depan sesuai K1. |
+| A4 | Skema tidak divalidasi ulang. Setelah nilai diubah, batas SKS turun, atau SKS mata kuliah diubah admin, status tetap "Tidak bentrok" walau kelas tidak layak atau SKS lewat batas. | K | Hitung kelayakan dan total SKS saat membaca skema; tandai dengan alasan, jangan hapus otomatis. |
+| A5 | Skema periode lain masih bisa diisi; kelayakan dan batas SKS memakai periode aktif. | K | Skema periode non-aktif hanya bisa dibaca, atau tolak penambahan. |
+| A6 | Seed: mengaktifkan 2026 Gasal tanpa menonaktifkan periode lain (bisa dua periode aktif), menimpa mata kuliah, nama dosen, dan akun admin, serta memunculkan lagi prasyarat yang sudah dihapus. | K | Seed hanya mengisi yang belum ada; aktifkan periode hanya bila belum ada yang aktif. |
+| A7 | Bila env kosong, JWT memakai rahasia bawaan yang ada di repo, dan seed memakai sandi admin bawaan. | K | Gagal start bila rahasia kosong; wajibkan `ADMIN_PASSWORD`. |
+| A8 | Semester bisa nol atau negatif (angkatan 2028 pada 2026 Gasal = -3). | T | Batasi minimal 0 dan tampilkan "Belum mulai". |
+
+### Sedang
+
+| ID | Masalah | Bukti | Saran perbaikan |
+| --- | --- | --- | --- |
+| A9 | Publikasi tidak atomik; dua klik bersamaan bisa membuat publikasi ganda; perubahan ditandai terbit walau email gagal. | K | Tandai perubahan dalam transaksi bersyarat; catat penerima yang gagal dan sediakan kirim ulang. |
+| A10 | Langganan bersifat global, sedangkan F9 meminta per periode. | K | Simpan langganan per periode, atau ubah spec. |
+| A11 | Impor CSV tidak atomik. Jam mulai yang berubah membuat kelas duplikat. Ruang, nama kelas, dan bahasa tidak divalidasi. Pratinjau bisa berbeda dari hasil bila ada baris ganda. | K | Transaksi tunggal, validasi per baris, peringatan bila kelas yang sama muncul di jam lain. |
+| A12 | Seed membuang 8 alias "Topik Khusus" karena koreksi nama "T.K." tidak cocok. Impor alias itu akan gagal. | T | Ganti awalan "Topik Khusus" menjadi "T.K." sebelum mencocokkan; log alias yang dilewati. |
+| A13 | 21 kode mata kuliah tidak cocok dengan kolom semester: 13 UG dan 8 lainnya (EE234101, EK234201, EK234501, ER234301, ER234402, ER234403, ER234503, ER234505). | T | Kolom `semester` jadi acuan; verifikasi 8 kode itu ke kurikulum resmi. |
+| A14 | Komentar dan lampiran tidak disimpan atomik; penulis bisa menghapus komentar yang disembunyikan admin (bukti moderasi hilang); komentar tersembunyi masih bisa dibalas. | K | Bersihkan bila gagal; larang hapus dan balas untuk komentar tersembunyi. |
+
+### Rendah
+
+| ID | Masalah | Bukti | Saran perbaikan |
+| --- | --- | --- | --- |
+| A15 | Rotasi refresh token tidak atomik; register dan verifikasi tanpa pembatas laju; email verifikasi gagal membuat akun tersangkut. | K | Cabut token dengan update bersyarat; tambah throttle; kirim ulang verifikasi. |
+| A16 | Buat dan ganti nama skema melaporkan "nama sudah digunakan" untuk error apa pun. | K | Tangkap hanya error unik (P2002). |
+| A17 | Semua mata kuliah semester 1 tidak punya kelas pada jadwal Gasal; Peta Studi tetap menulis "Bisa diulang". | K | Lengkapi data; beri pesan "Belum ada kelas". |
+| A18 | Frontend tanpa test otomatis; cabang `publication.service.ts` baru 44% teruji. | T | Test untuk penerjemah error dan publikasi. |
+
+### Permintaan fitur
+
+| ID | Permintaan | Catatan rancangan |
+| --- | --- | --- |
+| R1 | Periode terisi otomatis saat tambah nilai | Pakai kolom `semester` (ganjil = Gasal), bukan mengurai kode. Tahun diisi dari angkatan dan semester. Tetap bisa diubah, dan isian manual tidak ditimpa. |
+| R2 | Cari kode atau nama mata kuliah saat tambah nilai | Combobox dengan pencarian, bisa dipakai lewat keyboard. |
+| R3 | Ambil mata kuliah bersama prasyaratnya | Melanggar F3, jadi perlu persetujuan eksplisit per kelas ("izin dosen wali"). Prasyarat harus layak dan ada di skema yang sama. Bila prasyarat dihapus, turunannya ditandai. |
+
+K1 sampai K4 sudah diputuskan; lihat "Keputusan final".
+
 ## Di luar cakupan
 
 Butuh backend atau keputusan produk: kirim ulang email verifikasi, lupa sandi, perpanjangan durasi token.
@@ -111,8 +263,8 @@ Urutan mengikuti dampak. Bila waktu terbatas, berhenti setelah tahap 3.
 | 7 | Panel samping diskusi | G2 | Selesai; unit, e2e, dan uji manual lolos |
 | 8 | Skema, Peta Studi, Nilai di ponsel | P1-5 sampai P1-7, G4 | Selesai; uji manual lolos |
 | 9 | Pagination endpoint | G6 | Selesai; unit, e2e, dan uji manual lolos |
-| 10 | Pesan error | P1-8 | Selesai di kode; uji manual belum |
-| 11 | Preflight, ukuran sentuh, navigasi, konsistensi | P2-1 sampai P2-7 | Berikutnya |
+| 10 | Pesan error | P1-8 | Selesai; unit, e2e, dan uji manual lolos |
+| 11 sampai 18 | Lihat "Tahapan 11 sampai 18" | Audit 0.19 dan P2 | Berikutnya: 11 |
 
 Halaman utas sudah diaudit di 375px (Tahap 7). Daftar Diskusi dan halaman Admin belum; audit dulu sebelum menambah pekerjaan visual di sana.
 
@@ -132,6 +284,17 @@ Halaman utas sudah diaudit di 375px (Tahap 7). Daftar Diskusi dan halaman Admin 
 - Build baseline berhasil dengan dependensi yang dipasang lewat npm, bukan lockfile pnpm.
 
 ## Riwayat dan saran commit
+
+### 0.21: Dokumen
+
+- `docs/ui-spec.md` versi 3.0 mengikuti keputusan D3 sampai D8.
+- `docs/features.md` mendapat bagian "Planned changes"; aturan yang berlaku tidak diubah.
+- `docs/architecture.md` dan `docs/database-schema.md` disesuaikan dengan kode (endpoint, pagination, hapus lunak).
+- Tidak ada perubahan kode.
+
+```bash
+git commit -m "docs: record audit, decisions, and stages 11 to 18"
+```
 
 ### 0.18: Tahap 10
 
