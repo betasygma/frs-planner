@@ -1,6 +1,6 @@
 # Improvement Log: UI/UX FRS Planner
 
-Versi: 0.14 (pratinjau gambar dan jenis lampiran baru)
+Versi: 0.15 (ZIP dikecualikan; perbaikan DOCX dan OpenDocument)
 Basis: commit `be57f98`
 Acuan desain: `docs/ui-spec.md` versi 2.1. `features.md` mengikat sebagai batas minimum.
 
@@ -133,6 +133,15 @@ Halaman utas sudah diaudit di 375px (Tahap 7). Daftar Diskusi dan halaman Admin 
 
 ## Riwayat dan saran commit
 
+### 0.15: ZIP dan DOCX
+
+- ZIP dikecualikan dari lampiran (keputusan pemilik). Uji manual Tahap 7 dan lampiran lolos; 13 test e2e lolos.
+- Perbaikan: perubahan itu juga membuat DOCX, XLSX, PPTX, ODT, ODS, dan ODP ditolak server. Penanda isi wadah sekarang dicek, sehingga ZIP biasa yang diganti nama tetap ditolak.
+
+```bash
+git commit -m "fix(discussion): accept DOCX, XLSX, PPTX, and OpenDocument again"
+```
+
 ### 0.14: Pratinjau dan jenis lampiran
 
 - Gambar tampil langsung di komentar, bisa diperbesar dan diunduh. PDF dan dokumen tetap unduh saja.
@@ -173,7 +182,7 @@ git commit -m "feat(discussion): open threads in a side panel"
 
 - Tahap 6 diverifikasi dengan backend asli: 127 test unit, 13 test e2e, dan uji manual web lolos.
 - Laporan: mata kuliah bernilai D/E/BC/C tidak muncul di Jadwal. Aturan kelayakan sudah benar; kelasnya yang tidak ada di term aktif.
-- Peta Studi sekarang membedakan "Bisa diulang" dari "Belum ada kelas untuk diulang".
+- Patch pesan "Belum ada kelas untuk diulang" di Peta Studi tidak diterapkan; kode masih menulis "Bisa diulang".
 - Terbuka (data): `data/schedule-gasal-2026.csv` tidak memuat satu pun kelas mata kuliah semester 1, padahal semester ganjil. Perlu jadwal resmi.
 - Terbuka (belum terulang): nilai akun admin kembali kosong setelah restart. Tidak ditemukan kode yang menghapusnya.
 

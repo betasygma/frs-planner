@@ -1,6 +1,6 @@
 const MB = 1024 * 1024;
 
-type Signature = "jpeg" | "png" | "gif" | "webp" | "pdf" | "ole" | "text";
+type Signature = "jpeg" | "png" | "gif" | "webp" | "pdf" | "ooxml" | "odf" | "ole" | "text";
 
 export interface AttachmentRule {
   mimeType: string;
@@ -23,12 +23,12 @@ const RULES: Record<string, AttachmentRule> = {
   doc: document("application/msword", "ole"),
   xls: document("application/vnd.ms-excel", "ole"),
   ppt: document("application/vnd.ms-powerpoint", "ole"),
-  docx: document(`${OFFICE}.wordprocessingml.document`, "ole"),
-  xlsx: document(`${OFFICE}.spreadsheetml.sheet`, "ole"),
-  pptx: document(`${OFFICE}.presentationml.presentation`, "ole"),
-  odt: document(`${ODF}.text`, "ole"),
-  ods: document(`${ODF}.spreadsheet`, "ole"),
-  odp: document(`${ODF}.presentation`, "ole"),
+  docx: document(`${OFFICE}.wordprocessingml.document`, "ooxml"),
+  xlsx: document(`${OFFICE}.spreadsheetml.sheet`, "ooxml"),
+  pptx: document(`${OFFICE}.presentationml.presentation`, "ooxml"),
+  odt: document(`${ODF}.text`, "odf"),
+  ods: document(`${ODF}.spreadsheet`, "odf"),
+  odp: document(`${ODF}.presentation`, "odf"),
   md: document("text/markdown", "text"),
   txt: document("text/plain", "text"),
   csv: document("text/csv", "text"),
@@ -57,6 +57,10 @@ export function matchesSignature(signature: Signature, buffer: Buffer): boolean 
     case "gif": return hex.startsWith("47494638");
     case "webp": return hex.startsWith("52494646") && buffer.subarray(8, 12).toString("ascii") === "WEBP";
     case "pdf": return hex.startsWith("25504446");
+    // DOCX dan kawan-kawan adalah wadah ZIP. Penanda isinya dicek agar ZIP biasa yang diganti nama tetap ditolak.
+    case "ooxml": return hex.startsWith("504b0304") && buffer.includes("[Content_Types].xml");
+    case "odf": return hex.startsWith("504b0304")
+      && buffer.subarray(30, 73).toString("ascii") === "mimetypeapplication/vnd.oasis.opendocument.";
     case "ole": return hex.startsWith("d0cf11e0a1b11ae1");
     case "text": return isText(buffer);
   }

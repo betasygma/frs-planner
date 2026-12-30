@@ -23,6 +23,14 @@ describe("Attachment rules", () => {
     expect(accepts("a.csv", Buffer.from([0xff, 0xfe, 0x41]))).toBe(false);
   });
 
+  it("accepts OOXML and OpenDocument containers but not a renamed plain ZIP", () => {
+    const zip = (entry: string) => Buffer.concat([Buffer.from([0x50, 0x4b, 0x03, 0x04]), Buffer.alloc(26), Buffer.from(entry)]);
+    expect(accepts("a.docx", zip("[Content_Types].xml"))).toBe(true);
+    expect(accepts("a.odt", zip("mimetypeapplication/vnd.oasis.opendocument.text"))).toBe(true);
+    expect(accepts("a.docx", zip("foto.jpg"))).toBe(false);
+    expect(accepts("a.odt", zip("foto.jpg"))).toBe(false);
+  });
+
   it("rejects ZIP archives", () => {
     expect(accepts("a.zip", Buffer.from([0x50, 0x4b, 0x03, 0x04]))).toBe(false);
   });
