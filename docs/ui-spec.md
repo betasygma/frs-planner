@@ -112,7 +112,7 @@ Button (primary, secondary, danger, text), Input, Combobox, Listbox, Checkbox, T
 | `/verify?token=`, `/login` | Result or form, with a next step. | Single column. |
 | `/grades` | IPS, IPK, SKS, semester, SKS limit; add, edit, delete grade. Course picker with search (stage 15). | Summary in two columns. Below 640px each grade is a card. |
 | `/academic/study-map` | Courses grouped by semester; status, reasons when not eligible; prerequisites and unlocked courses with code and name; legend. | Detail opens in a Modal. From 1024px it is a sticky side panel. |
-| `/schedule` | Search, filters (period, day, program, course, lecturer, language, semester, type, eligible only), "Hapus filter", class cards, pagination. Primary: "Tambah ke skema". Secondary: "Diskusi". | At 375x740 two whole class cards are visible: header and filters at most 180px, each card at most 260px, gap 12px. Buttons side by side, 40px tall with a 44px touch area (stage 14 and 15). |
+| `/schedule` | Search, filters (period, day, program, course, lecturer, language, semester, type, eligible only), "Hapus filter", class cards, pagination. Primary: "Tambah ke skema". Secondary: "Diskusi". | At 375x740 two whole class cards are visible: header and filters at most 200px, each card at most 250px, gap 12px. Buttons side by side, 40px tall with a 44px touch area (stage 14 and 15). |
 | `/schemes` | Create, rename, duplicate, delete; weekly view Senin–Jumat plus Sabtu when used; total SKS against the limit; clash and outdated reasons. | Below 1024px the week is a vertical list by day. |
 | `/discussions` | Search, list with latest activity, pagination. | Single column. |
 | `/discussions/:threadId` and side panel | One component. See below. | Panel is full screen. |

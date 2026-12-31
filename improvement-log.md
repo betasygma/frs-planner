@@ -1,6 +1,6 @@
 # Improvement Log: UI/UX FRS Planner
 
-Versi: 0.23 (grilling, brand guidelines, ikon aplikasi; belum ada perubahan kode)
+Versi: 0.24 (grilling, brand, ikon, audit UI; belum ada perubahan kode)
 Basis: commit `be57f98`
 Acuan desain: `docs/ui-spec.md` versi 3.1 dan `docs/brand-guidelines.md`. `features.md` mengikat sebagai batas minimum.
 
@@ -28,7 +28,7 @@ Acuan desain: `docs/ui-spec.md` versi 3.1 dan `docs/brand-guidelines.md`. `featu
 | --- | --- |
 | K5 | Deadline sekitar pertengahan Februari 2027; code freeze sekitar 31 Januari 2027. |
 | K6 | Gaya mendekati web ITS tanpa logo atau nama ITS/myITS. Primer `#0168FA`, font Roboto, "Bisa diambil" ungu. Mengganti teal, oranye, dan Plus Jakarta Sans (D8). Mode gelap ditunda (menutup T4). |
-| K7 | 375x740: 2 kartu utuh (header dan filter maks. 180px, kartu maks. 260px). Tombol tampak 40px, area sentuh 44px. |
+| K7 | 375x740: 2 kartu utuh (header dan filter maks. 200px, kartu maks. 250px; direvisi setelah `docs/ui-audit.md`). Tombol tampak 40px, area sentuh 44px. |
 | K8 | Sidebar mulai 1024px; di bawahnya menu hamburger, tanpa bilah bawah (menutup T2). |
 | K9 | Tahap 11 menandai nilai berperiode salah ("Periksa periode") tanpa mengubah data. |
 | K10 | "Suka" dan Home menjadi fitur tambahan di Tahap 19 (menutup T1). |
@@ -36,7 +36,7 @@ Acuan desain: `docs/ui-spec.md` versi 3.1 dan `docs/brand-guidelines.md`. `featu
 
 A1 terkonfirmasi: nilai yang diubah menjadi "2025 Genap" langsung membuka mata kuliah yang berprasyarat ML atau PPL. Penyebabnya data yang tercatat pada periode salah akibat label.
 
-Urutan skill (dokumen saja): `brand` (selesai), `design` (selesai), `ui-ux-pro-max` (audit Jadwal, Skema, Diskusi), `design-system` (token dan status komponen).
+Urutan skill (dokumen saja): `brand` (selesai), `design` (selesai), `ui-ux-pro-max` (selesai, `docs/ui-audit.md`), `design-system` (token dan status komponen).
 
 ## Keputusan final (versi 0.20)
 
@@ -301,6 +301,14 @@ Halaman utas sudah diaudit di 375px (Tahap 7). Daftar Diskusi dan halaman Admin 
 - Build baseline berhasil dengan dependensi yang dipasang lewat npm, bukan lockfile pnpm.
 
 ## Riwayat dan saran commit
+
+### 0.24: Audit UI
+
+- `docs/ui-audit.md`: temuan U1 sampai U11; anggaran kartu direvisi.
+
+```bash
+git commit -m "docs: add UI audit for schedule, schemes, and discussions"
+```
 
 ### 0.23: Ikon aplikasi
 
