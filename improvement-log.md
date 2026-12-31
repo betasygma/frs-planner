@@ -1,6 +1,6 @@
 # Improvement Log: UI/UX FRS Planner
 
-Versi: 0.22 (hasil grilling dan brand guidelines; belum ada perubahan kode)
+Versi: 0.23 (grilling, brand guidelines, ikon aplikasi; belum ada perubahan kode)
 Basis: commit `be57f98`
 Acuan desain: `docs/ui-spec.md` versi 3.1 dan `docs/brand-guidelines.md`. `features.md` mengikat sebagai batas minimum.
 
@@ -36,7 +36,7 @@ Acuan desain: `docs/ui-spec.md` versi 3.1 dan `docs/brand-guidelines.md`. `featu
 
 A1 terkonfirmasi: nilai yang diubah menjadi "2025 Genap" langsung membuka mata kuliah yang berprasyarat ML atau PPL. Penyebabnya data yang tercatat pada periode salah akibat label.
 
-Urutan skill (dokumen saja): `brand` (selesai), `design` (ikon dan favicon), `ui-ux-pro-max` (audit Jadwal, Skema, Diskusi), `design-system` (token dan status komponen).
+Urutan skill (dokumen saja): `brand` (selesai), `design` (selesai), `ui-ux-pro-max` (audit Jadwal, Skema, Diskusi), `design-system` (token dan status komponen).
 
 ## Keputusan final (versi 0.20)
 
@@ -301,6 +301,14 @@ Halaman utas sudah diaudit di 375px (Tahap 7). Daftar Diskusi dan halaman Admin 
 - Build baseline berhasil dengan dependensi yang dipasang lewat npm, bukan lockfile pnpm.
 
 ## Riwayat dan saran commit
+
+### 0.23: Ikon aplikasi
+
+- `docs/assets/app-icon.svg` dan `apple-touch-icon.png`; dipasang ke frontend di Tahap 14.
+
+```bash
+git commit -m "docs: add app icon and favicon assets"
+```
 
 ### 0.22: Grilling dan brand
 

@@ -67,4 +67,20 @@ Roboto, di-host sendiri (`@fontsource-variable/roboto`), cadangan `system-ui, sa
 
 ## Ikon
 
-`lucide-react`, satu gaya garis. Ikon aplikasi dan favicon dibuat di tahap `design`.
+`lucide-react`, satu gaya garis. ## Ikon aplikasi
+
+Kalender bercentang, putih dan biru primer. Tanpa huruf agar terbaca di 16px.
+
+| Berkas | Pakai |
+| --- | --- |
+| `assets/app-icon.svg` | Favicon dan sumber ikon |
+| `assets/apple-touch-icon.png` (180px, tanpa sudut bulat) | Ikon layar utama iOS |
+
+Pemasangan (Tahap 14): salin ke `frontend/public/`, lalu tambahkan di `frontend/index.html`:
+
+```html
+<link rel="icon" href="/app-icon.svg" type="image/svg+xml" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+```
+
+Jangan menambahkan unsur lambang ITS.
