@@ -101,6 +101,7 @@ The rules above describe the current code. Each item below replaces or extends t
 | Stage | Rule | Change |
 | --- | --- | --- |
 | 11 | F2, F4 | Periods are shown as "Gasal 2026/2027" and "Genap 2026/2027". The stored year is the academic year. |
+| 11 | F2 | A stored grade outside the allowed periods is flagged "Periksa periode" and is never changed automatically. |
 | 11 | F2 | A grade period must be between the student's entry period and the active period. |
 | 11 | F3 | A prerequisite is met by C or higher in any period up to and including the active one. D and E do not pass. |
 | 11 | F2 | A student whose entry period has not started sees "Belum mulai"; the semester is never below zero. |
@@ -108,5 +109,5 @@ The rules above describe the current code. Each item below replaces or extends t
 | 12 | F5 | Schemes are revalidated (eligibility and SKS limit) when read. Schemes of inactive periods are read only. |
 | 12 | F3, F5 | A course may be taken together with its prerequisite in one scheme if the student ticks "izin dosen wali". The prerequisite must itself be eligible; removing it flags the dependent class. |
 | 15 | F2, F3 | Searching courses by code or name when adding a grade; search in Grades and Study Map. |
-| 16 | F6 | A student can like ("Suka") a comment once, and undo it. |
-| 17 | New | Home page: greeting and account information, academic summary, latest schedule publications of the active period (new student endpoint), schemes of the active period. |
+| 19 | F6 | A student can like ("Suka") a comment once, and undo it. |
+| 19 | New | Home page: greeting and account information, academic summary, latest schedule publications of the active period (new student endpoint), schemes of the active period. |

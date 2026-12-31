@@ -1,8 +1,8 @@
 # UI spec
 
-Version 3.0. Companion to `features.md`, which is the binding minimum and wins on any conflict. Work order and status live in `improvement-log.md`.
+Version 3.1. Name, voice and terms live in `brand-guidelines.md`. Companion to `features.md`, which is the binding minimum and wins on any conflict. Work order and status live in `improvement-log.md`.
 
-This is the target design. Behavior from stages 1 to 10 is implemented; the visual foundation, the new components, the discussion layout and Home arrive in stages 14 to 17. Lines that belong to a later stage are marked with its number.
+This is the target design. Behavior from stages 1 to 10 is implemented; the visual foundation, the new components, the discussion layout and Home arrive in stages 14 to 19. Lines that belong to a later stage are marked with its number.
 
 Goal: a student can plan their classes on a phone without losing their place, their input or their session, with little scrolling. UI text is Indonesian. Use Tailwind.
 
@@ -18,8 +18,8 @@ Goal: a student can plan their classes on a phone without losing their place, th
 
 | Item | Rule |
 | --- | --- |
-| Style | Minimalism / Swiss. Light only, with color tokens so a dark theme can be added later. |
-| Font | Plus Jakarta Sans, self hosted with `@fontsource-variable/plus-jakarta-sans`. No third-party font requests. |
+| Style | Minimalism, close to ITS web apps: white cards, large radius, soft shadow, one blue accent. Light only, with tokens so a dark theme can be added later. No ITS or myITS logo or name. |
+| Font | Roboto, self hosted with `@fontsource-variable/roboto`. No third-party font requests. |
 | Base | Tailwind preflight loaded. |
 | Spacing | 4px steps, mainly 8, 12, 16 and 24. |
 | Touch target | At least 44x44px below 768px. |
@@ -32,16 +32,15 @@ Goal: a student can plan their classes on a phone without losing their place, th
 
 | Token | Value | Use |
 | --- | --- | --- |
-| primary | `#0F766E` | Buttons and links (5.47:1 with white). |
-| primary-decor | `#0D9488` | Decoration only; too light for white text (3.74:1). |
-| secondary | `#14B8A6` | Decoration only. |
-| accent | `#EA580C` | Sparingly; never behind small white text (3.56:1). |
-| background | `#F0FDFA` | Page. |
-| surface | `#FFFFFF` | Cards, panels. |
-| text | `#134E4A` | Body text. |
+| primary | `#0168FA` | Button background with white text (4.81:1), active icons. |
+| primary-strong | `#0154C9` | Hover, pressed, text links (6.19:1 on background). |
+| background | `#F4F5F8` | Page. |
+| surface | `#FFFFFF` | Cards, panels, sidebar. |
+| text | `#001737` | Body text. |
 | muted | `#475569` | Secondary text. |
-| border-decor | `#99F6E4` | Dividers. Control borders need a darker token that reaches 3:1. |
-| danger | `#DC2626` | Destructive actions and errors. |
+| border-decor | `#E2E8F0` | Dividers. |
+| border-control | `#64748B` | Inputs, checkboxes (4.76:1). |
+| danger | `#B91C1C` | Destructive actions and errors. |
 
 ### Type scale (below 768px / from 768px)
 
@@ -57,20 +56,21 @@ Goal: a student can plan their classes on a phone without losing their place, th
 
 ## Status colors
 
-| Status | Tone |
-| --- | --- |
-| Dikuasai, Tidak bentrok | success (green) |
-| Bisa diambil | info (blue) |
-| Lulus · lemah, Perlu ditinjau | warning (amber) |
-| Gagal, Bentrok | danger (red) |
-| Belum diambil, Terkunci | neutral |
+| Status | Tone | Text / background |
+| --- | --- | --- |
+| Dikuasai, Tidak bentrok | success (green) | `#166534` / `#F0FDF4` |
+| Bisa diambil | info (purple) | `#6D28D9` / `#F5F3FF` |
+| Lulus · lemah, Perlu ditinjau, Periksa periode (stage 11) | warning (amber) | `#92400E` / `#FFFBEB` |
+| Gagal, Bentrok | danger (red) | `#B91C1C` / `#FEF2F2` |
+| Belum diambil, Terkunci | neutral | `#334155` / `#F1F5F9` |
 
-Teal is the brand color, so a status is never shown in teal, and every status badge has a label (and from stage 14 an icon).
+Blue is the action color, so a status is never shown in blue. Every status badge has a label (and from stage 14 an icon).
 
 ## Layout and navigation (stage 17)
 
-- Desktop: top navigation with app name, links, user name and Keluar. Admin link only for ADMIN.
-- Phone: bottom bar with at most five items: Home, Jadwal, Skema, Diskusi, Lainnya (Nilai, Peta Studi). Pending confirmation (question T2 in the log); until then the collapsing menu stays.
+- From 1024px: left sidebar with icon and label, app name on top, user name and Keluar. Admin link only for ADMIN.
+- Below 1024px: top bar with a menu button. No bottom bar.
+- Login, Register and the footer say "Bukan aplikasi resmi ITS".
 - Content max width 1100px.
 - "Lewati ke konten" link as the first focusable element.
 - Document title: `<page name> · FRS Planner`.
@@ -107,12 +107,12 @@ Button (primary, secondary, danger, text), Input, Combobox, Listbox, Checkbox, T
 
 | Screen | Required content | Phone (below 768px unless noted) |
 | --- | --- | --- |
-| Home (stage 17) | Hero: greeting, name, NRP, entry year, active period, semester, SKS limit, passed SKS, IPK. Then the 3 latest schedule publications, the schemes of the active period with their status, and shortcuts. No academic hero for admin. | Single column. |
+| Home (stage 19) | Hero: greeting, name, NRP, entry year, active period, semester, SKS limit, passed SKS, IPK. Then the 3 latest schedule publications, the schemes of the active period with their status, and shortcuts. No academic hero for admin. | Single column. |
 | `/register` | Name, ITS email, password, religion. Helper text for the password rule and why religion is asked. Success message replaces the form. | Single column. |
 | `/verify?token=`, `/login` | Result or form, with a next step. | Single column. |
 | `/grades` | IPS, IPK, SKS, semester, SKS limit; add, edit, delete grade. Course picker with search (stage 15). | Summary in two columns. Below 640px each grade is a card. |
 | `/academic/study-map` | Courses grouped by semester; status, reasons when not eligible; prerequisites and unlocked courses with code and name; legend. | Detail opens in a Modal. From 1024px it is a sticky side panel. |
-| `/schedule` | Search, filters (period, day, program, course, lecturer, language, semester, type, eligible only), "Hapus filter", class cards, pagination. Primary: "Tambah ke skema". Secondary: "Diskusi". | At 375x740 at least two class cards are visible (stage 14 and 15). |
+| `/schedule` | Search, filters (period, day, program, course, lecturer, language, semester, type, eligible only), "Hapus filter", class cards, pagination. Primary: "Tambah ke skema". Secondary: "Diskusi". | At 375x740 two whole class cards are visible: header and filters at most 180px, each card at most 260px, gap 12px. Buttons side by side, 40px tall with a 44px touch area (stage 14 and 15). |
 | `/schemes` | Create, rename, duplicate, delete; weekly view Senin–Jumat plus Sabtu when used; total SKS against the limit; clash and outdated reasons. | Below 1024px the week is a vertical list by day. |
 | `/discussions` | Search, list with latest activity, pagination. | Single column. |
 | `/discussions/:threadId` and side panel | One component. See below. | Panel is full screen. |
@@ -121,7 +121,7 @@ Button (primary, secondary, danger, text), Input, Combobox, Listbox, Checkbox, T
 ### Discussion layout (stage 16)
 
 - Flat, social-media style: no card per comment and no divider lines. Spacing separates comments; the one reply level is indented a little.
-- Each comment: name, time, text, images, then text actions "Suka" (with count) and "Balas". Edit, delete and hide sit in a ⋯ menu.
+- Each comment: name, time, text, images, then text actions "Balas" (and from stage 19 "Suka" with count). Edit, delete and hide sit in a ⋯ menu.
 - A compact composer sticks to the bottom, with an attachment icon.
 - At 375x740 at least three short comments are visible.
 

@@ -1,12 +1,12 @@
 # Improvement Log: UI/UX FRS Planner
 
-Versi: 0.21 (keputusan, rencana Tahap 11 sampai 18, dan dokumen diselaraskan; belum ada perubahan kode)
+Versi: 0.22 (hasil grilling dan brand guidelines; belum ada perubahan kode)
 Basis: commit `be57f98`
-Acuan desain: `docs/ui-spec.md` versi 2.1. `features.md` mengikat sebagai batas minimum.
+Acuan desain: `docs/ui-spec.md` versi 3.1 dan `docs/brand-guidelines.md`. `features.md` mengikat sebagai batas minimum.
 
 ## Mulai di sini (serah terima ke sesi baru)
 
-**Proyek.** FRS Planner, <https://github.com/betasygma/frs-planner>. NestJS, Prisma, PostgreSQL di `backend/`; React 19, Vite, Tailwind 4 di `frontend/`. Aturan produk: `docs/features.md`. Spec UI: `docs/ui-spec.md` versi 3.0.
+**Proyek.** FRS Planner, <https://github.com/betasygma/frs-planner>. NestJS, Prisma, PostgreSQL di `backend/`; React 19, Vite, Tailwind 4 di `frontend/`. Aturan produk: `docs/features.md`. Spec UI: `docs/ui-spec.md` versi 3.1.
 
 **Posisi.** Tahap 1 sampai 10 selesai dan lolos uji (142 test unit, 14 e2e, uji manual). Commit `main` terakhir yang diperiksa: `38a3419`. **Berikutnya: Tahap 11.** Jawab dulu "Pertanyaan terbuka" yang menyangkut tahap tersebut.
 
@@ -21,6 +21,22 @@ Acuan desain: `docs/ui-spec.md` versi 2.1. `features.md` mengikat sebagai batas 
 **Verifikasi tiap tahap.** `pnpm build`, `pnpm test:cov`, `pnpm test:e2e` (dijalankan pemilik bila lingkungan asisten tidak bisa). Tata letak di 375, 768, 1024, 1440px.
 
 **Catatan lingkungan asisten.** Engine Prisma tidak bisa diunduh: `prisma generate` berjalan dengan `PRISMA_SCHEMA_ENGINE_BINARY` dan `PRISMA_QUERY_ENGINE_LIBRARY` menunjuk berkas tiruan; e2e tidak bisa dijalankan. Uji browser memakai `vite preview` dan Playwright dengan API tiruan. Rute Peta Studi: `/academic/study-map`.
+
+## Keputusan 0.22 (menggantikan yang bertentangan di bawah)
+
+| ID | Keputusan |
+| --- | --- |
+| K5 | Deadline sekitar pertengahan Februari 2027; code freeze sekitar 31 Januari 2027. |
+| K6 | Gaya mendekati web ITS tanpa logo atau nama ITS/myITS. Primer `#0168FA`, font Roboto, "Bisa diambil" ungu. Mengganti teal, oranye, dan Plus Jakarta Sans (D8). Mode gelap ditunda (menutup T4). |
+| K7 | 375x740: 2 kartu utuh (header dan filter maks. 180px, kartu maks. 260px). Tombol tampak 40px, area sentuh 44px. |
+| K8 | Sidebar mulai 1024px; di bawahnya menu hamburger, tanpa bilah bawah (menutup T2). |
+| K9 | Tahap 11 menandai nilai berperiode salah ("Periksa periode") tanpa mengubah data. |
+| K10 | "Suka" dan Home menjadi fitur tambahan di Tahap 19 (menutup T1). |
+| K11 | Uji alur cari kelas, tambah ke skema, cek bentrok dengan 3 mahasiswa sebelum Tahap 14. |
+
+A1 terkonfirmasi: nilai yang diubah menjadi "2025 Genap" langsung membuka mata kuliah yang berprasyarat ML atau PPL. Penyebabnya data yang tercatat pada periode salah akibat label.
+
+Urutan skill (dokumen saja): `brand` (selesai), `design` (ikon dan favicon), `ui-ux-pro-max` (audit Jadwal, Skema, Diskusi), `design-system` (token dan status komponen).
 
 ## Keputusan final (versi 0.20)
 
@@ -71,7 +87,7 @@ Temuan tampilan yang sudah diverifikasi: preflight Tailwind tidak dimuat; font m
 
 Keluhan pengguna yang dicoba: susah mencari opsi; terlalu sering menggulir karena jarak dan font besar; tata letak Diskusi seperti web lama.
 
-## Tahapan 11 sampai 18
+## Tahapan 11 sampai 19
 
 | Tahap | Isi | Sumber | Selesai bila |
 | --- | --- | --- | --- |
@@ -80,11 +96,12 @@ Keluhan pengguna yang dicoba: susah mencari opsi; terlalu sering menggulir karen
 | 13 | Seed aman; rahasia wajib; alias Topik Khusus; moderasi; pesan nama skema | A6, A7, A12, A14, A16 | Seed dua kali tidak mengubah data admin; start gagal tanpa rahasia |
 | 14 | Fondasi tampilan: preflight, font, warna, skala, spacing, kartu, tombol, ikon; perbarui `ui-spec.md` | P2-1, P2-2, P2-4, P2-5, D7, D8 | Screenshot sebelum dan sesudah semua halaman; kontras dan target sentuh lolos |
 | 15 | Combobox, listbox, checkbox modern; pencarian MK saat tambah nilai; filter diringkas menjadi chip aktif dan panel; pencarian di Nilai dan Peta Studi | R2, D3 | Semua bisa dipakai lewat keyboard; pencarian Nilai dilakukan di server karena berhalaman |
-| 16 | 16a: "Suka" (tabel, migrasi, endpoint, `features.md` F6). 16b: tata letak Diskusi baru | D4, D6 | 3 komentar pendek terlihat di 375x740; satu pengguna satu suka per komentar |
-| 17 | Home, navigasi, skip link, judul tab, form daftar, label hari | D5, P2-3, P2-6, P2-7, A17 | Home menjadi halaman awal; 2 kartu kelas terlihat di Jadwal |
+| 16 | Tata letak Diskusi baru, tanpa "Suka" | D4, D6 | 3 komentar pendek terlihat di 375x740 |
+| 17 | Sidebar dan menu, skip link, judul tab, form daftar, label hari | K8, P2-3, P2-6, P2-7 | Semua alur bisa dipakai lewat keyboard |
 | 18 | Ketahanan publikasi, impor, token, pendaftaran | A9, A10, A11, A15 | Test untuk kegagalan sebagian |
+| 19 | Fitur tambahan: Home, lalu "Suka" (tabel, migrasi, endpoint, `features.md` F6) | D4, D5, K10 | Home menjadi halaman awal; satu pengguna satu suka per komentar |
 
-A13 (verifikasi 8 kode MK ke kurikulum) dikerjakan pemilik. A18 (test) dicicil di tiap tahap.
+A13 (verifikasi 8 kode MK ke kurikulum) dan A17 (data kelas semester 1) adalah pekerjaan data oleh pemilik. A18 (test) dicicil di tiap tahap.
 
 ### Rancangan Home
 
@@ -264,7 +281,7 @@ Urutan mengikuti dampak. Bila waktu terbatas, berhenti setelah tahap 3.
 | 8 | Skema, Peta Studi, Nilai di ponsel | P1-5 sampai P1-7, G4 | Selesai; uji manual lolos |
 | 9 | Pagination endpoint | G6 | Selesai; unit, e2e, dan uji manual lolos |
 | 10 | Pesan error | P1-8 | Selesai; unit, e2e, dan uji manual lolos |
-| 11 sampai 18 | Lihat "Tahapan 11 sampai 18" | Audit 0.19 dan P2 | Berikutnya: 11 |
+| 11 sampai 19 | Lihat "Tahapan 11 sampai 19" | Audit 0.19 dan P2 | Berikutnya: 11 |
 
 Halaman utas sudah diaudit di 375px (Tahap 7). Daftar Diskusi dan halaman Admin belum; audit dulu sebelum menambah pekerjaan visual di sana.
 
@@ -284,6 +301,15 @@ Halaman utas sudah diaudit di 375px (Tahap 7). Daftar Diskusi dan halaman Admin 
 - Build baseline berhasil dengan dependensi yang dipasang lewat npm, bukan lockfile pnpm.
 
 ## Riwayat dan saran commit
+
+### 0.22: Grilling dan brand
+
+- `docs/brand-guidelines.md` baru; `docs/ui-spec.md` versi 3.1; `docs/features.md` "Planned changes" disesuaikan.
+- Tidak ada perubahan kode.
+
+```bash
+git commit -m "docs: add brand guidelines and record grilling decisions"
+```
 
 ### 0.21: Dokumen
 
@@ -393,7 +419,7 @@ git commit -m "fix(ui): explain when a repeatable course has no class this term"
 - P1-4: "Tambah ke skema" tombol utama, "Diskusi" sekunder.
 - G1: filter term, program, mata kuliah, dosen, bahasa. Endpoint baru `GET /offerings/filters?term=`.
 - Perbaikan: term yang tidak dikenal atau diarsipkan, atau tanpa term aktif, sekarang menghasilkan daftar kosong (sebelumnya kelas dari semua term). Filter dosen menerima id persis.
-- Margin teks di halaman Jadwal dirapatkan; preflight tetap di Tahap 11.
+- Margin teks di halaman Jadwal dirapatkan; preflight dikerjakan di Tahap 14.
 - Test unit 127 lolos, cakupan statement 94,08%. Build frontend dan type check backend lolos. e2e belum dijalankan.
 - Chromium dengan API tiruan: di 375x740 kartu pertama mulai di 411px dan tombol utama berakhir di 624px; 9 huruf menghasilkan 1 permintaan; tidak ada gulir samping di 375, 768, 1024, 1440px.
 
