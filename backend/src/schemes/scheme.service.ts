@@ -19,7 +19,7 @@ const schemeInclude = {
     include: {
       offering: {
         include: {
-          course: true,
+          course: { include: { aliases: true } },
           meetings: true,
           changes: { where: { type: ChangeType.UPDATED }, orderBy: { createdAt: "desc" } },
         },
@@ -27,6 +27,18 @@ const schemeInclude = {
     },
   },
 } satisfies Prisma.SchemeInclude;
+
+/** Singkatan untuk program kelas tersebut; tanpa singkatan, pakai nama mata kuliah. */
+function shortNameOf(
+  course: { name: string; aliases?: { alias: string; program: string }[] },
+  program: string,
+): string {
+  const aliases = course.aliases ?? [];
+  const matching = [program, "ALL"]
+    .map((wanted) => aliases.filter((entry) => entry.program === wanted).map((entry) => entry.alias).sort())
+    .find((found) => found.length > 0);
+  return matching?.[0] ?? course.name;
+}
 
 /** Data kelayakan mahasiswa, dihitung sekali per permintaan. */
 interface Eligibility {
@@ -105,6 +117,7 @@ export class SchemeService {
       id: item.offering.id,
       deleted: Boolean(item.offering.deletedAt),
       course: item.offering.course,
+      shortName: shortNameOf(item.offering.course, item.offering.program),
       sks: item.offering.sks,
       className: item.offering.className,
       day: item.offering.day,

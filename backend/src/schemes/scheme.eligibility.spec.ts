@@ -95,3 +95,20 @@ describe("Scheme revalidation", () => {
     await expect(service.duplicate("u", "s")).rejects.toThrow("read only");
   });
 });
+
+describe("Short course name in schemes", () => {
+  it.each([
+    [[{ alias: "TG", program: "IF" }], "TG"],
+    [[{ alias: "SE", program: "IF" }, { alias: "EPL", program: "IF" }], "EPL"],
+    [[{ alias: "PLP", program: "ALL" }], "PLP"],
+    [[{ alias: "XX", program: "RPL" }], "next"],
+    [[], "next"],
+  ])("picks the alias of the class program from %j", async (aliases, expected) => {
+    const saved = item("next", 420);
+    Object.assign(saved.offering, { program: "IF", course: { name: "next", aliases } });
+
+    const result = await setup([saved], false).service.findOne("u", "s");
+
+    expect(result.items[0].shortName).toBe(expected);
+  });
+});

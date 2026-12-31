@@ -562,7 +562,7 @@ export function SchedulePage() {
         {selectedOffering && (
           <div className="grid gap-4">
             <p className="text-sm text-slate-600">
-              Tambahkan {selectedOffering.course.code} · Kelas {selectedOffering.className} ke skema periode {periodLabel(selectedOffering.term.year, selectedOffering.term.type)}.
+              Tambahkan {selectedOffering.course.code} · {selectedOffering.course.name} · Kelas {selectedOffering.className} ke skema periode {periodLabel(selectedOffering.term.year, selectedOffering.term.type)}.
             </p>
             {schemeError && <ErrorBox message={schemeError} />}
             {needsPermission && !loadingSchemes && (

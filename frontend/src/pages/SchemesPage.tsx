@@ -41,6 +41,7 @@ interface SchemeItem {
   sks: number;
   advisorApproved: boolean;
   issue: string | null;
+  shortName: string;
 }
 
 interface Scheme {
@@ -105,7 +106,7 @@ function ScheduleBlock({ slot }: { slot: ScheduledSlot }) {
         {formatTime(slot.meeting.startMin)}–{formatTime(slot.meeting.endMin)}
       </span>
       <span className="font-semibold text-slate-900">
-        {slot.item.course.code} · Kelas {slot.item.className}
+        {slot.item.shortName} · Kelas {slot.item.className}
       </span>
       <span className="text-slate-600">{slot.meeting.room || slot.item.room}</span>
       {slot.item.deleted && <Badge tone="danger">Kelas telah dihapus</Badge>}
