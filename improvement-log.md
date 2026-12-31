@@ -1,6 +1,6 @@
 # Improvement Log: UI/UX FRS Planner
 
-Versi: 0.24 (grilling, brand, ikon, audit UI; belum ada perubahan kode)
+Versi: 0.25 (grilling, brand, ikon, audit UI, design tokens; belum ada perubahan kode)
 Basis: commit `be57f98`
 Acuan desain: `docs/ui-spec.md` versi 3.1 dan `docs/brand-guidelines.md`. `features.md` mengikat sebagai batas minimum.
 
@@ -36,7 +36,7 @@ Acuan desain: `docs/ui-spec.md` versi 3.1 dan `docs/brand-guidelines.md`. `featu
 
 A1 terkonfirmasi: nilai yang diubah menjadi "2025 Genap" langsung membuka mata kuliah yang berprasyarat ML atau PPL. Penyebabnya data yang tercatat pada periode salah akibat label.
 
-Urutan skill (dokumen saja): `brand` (selesai), `design` (selesai), `ui-ux-pro-max` (selesai, `docs/ui-audit.md`), `design-system` (token dan status komponen).
+Urutan skill (dokumen saja): `brand` (selesai), `design` (selesai), `ui-ux-pro-max` (selesai, `docs/ui-audit.md`), `design-system` (selesai, `docs/design-tokens.md`).
 
 ## Keputusan final (versi 0.20)
 
@@ -301,6 +301,15 @@ Halaman utas sudah diaudit di 375px (Tahap 7). Daftar Diskusi dan halaman Admin 
 - Build baseline berhasil dengan dependensi yang dipasang lewat npm, bukan lockfile pnpm.
 
 ## Riwayat dan saran commit
+
+### 0.25: Design tokens
+
+- `docs/design-tokens.md`: token Tailwind 4 dan status komponen untuk Tahap 14.
+- Perencanaan selesai. Berikutnya: Tahap 11.
+
+```bash
+git commit -m "docs: add design tokens and component states"
+```
 
 ### 0.24: Audit UI
 

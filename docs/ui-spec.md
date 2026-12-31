@@ -1,6 +1,6 @@
 # UI spec
 
-Version 3.1. Name, voice and terms live in `brand-guidelines.md`. Companion to `features.md`, which is the binding minimum and wins on any conflict. Work order and status live in `improvement-log.md`.
+Version 3.1. Name, voice and terms live in `brand-guidelines.md`; tokens and component states in `design-tokens.md`. Companion to `features.md`, which is the binding minimum and wins on any conflict. Work order and status live in `improvement-log.md`.
 
 This is the target design. Behavior from stages 1 to 10 is implemented; the visual foundation, the new components, the discussion layout and Home arrive in stages 14 to 19. Lines that belong to a later stage are marked with its number.
 
@@ -41,6 +41,8 @@ Goal: a student can plan their classes on a phone without losing their place, th
 | border-decor | `#E2E8F0` | Dividers. |
 | border-control | `#64748B` | Inputs, checkboxes (4.76:1). |
 | danger | `#B91C1C` | Destructive actions and errors. |
+
+The full token list and the names used in code are in `design-tokens.md`.
 
 ### Type scale (below 768px / from 768px)
 
