@@ -44,6 +44,13 @@ interface Offering {
   lecturers: { id: string; code: string; name: string }[];
 }
 
+interface CourseEligibility {
+  id: string;
+  status: string;
+  eligible: boolean;
+  reasons: { code: string; message: string }[];
+}
+
 interface Scheme {
   id: string;
   name: string;
@@ -147,8 +154,8 @@ export function SchedulePage() {
   const [loadingSchemes, setLoadingSchemes] = useState(false);
   const [schemeError, setSchemeError] = useState("");
   const [addingSchemeId, setAddingSchemeId] = useState("");
-  // Kotak izin hanya muncul bila penghalangnya prasyarat saja.
-  const [needsPermission, setNeedsPermission] = useState(false);
+  const [studyMap, setStudyMap] = useState<Map<string, CourseEligibility>>(new Map());
+  const [studyMapError, setStudyMapError] = useState("");
   const [advisorApproved, setAdvisorApproved] = useState(false);
   const [openingDiscussionId, setOpeningDiscussionId] = useState("");
   const [discussionError, setDiscussionError] = useState("");
@@ -234,23 +241,30 @@ export function SchedulePage() {
     };
   }, [queryString, reloadKey]);
 
+  const isStudent = user?.role === "STUDENT";
+  useEffect(() => {
+    if (!isStudent) return;
+    let active = true;
+    apiRequest<{ data: CourseEligibility[] }>("/academic/study-map")
+      .then((response) => {
+        if (active) setStudyMap(new Map(response.data.map((course) => [course.id, course])));
+      })
+      .catch(() => {
+        if (active) setStudyMapError("Status kelayakan mata kuliah gagal dimuat. Muat ulang halaman.");
+      });
+    return () => {
+      active = false;
+    };
+  }, [isStudent]);
+
   async function chooseScheme(offering: Offering): Promise<void> {
     setSelectedOffering(offering);
     setSchemes([]);
     setSchemeError("");
     setLoadingSchemes(true);
-    setNeedsPermission(false);
     setAdvisorApproved(false);
     try {
-      const [allSchemes, studyMap] = await Promise.all([
-        fetchAll<Scheme>("/schemes"),
-        apiRequest<{ data: { id: string; status: string; reasons: { code: string }[] }[] }>("/academic/study-map"),
-      ]);
-      const course = studyMap.data.find((item) => item.id === offering.course.id);
-      setNeedsPermission(Boolean(
-        course && course.status !== "PASSED" && course.reasons.length > 0 &&
-        course.reasons.every((reason) => reason.code === "PREREQUISITE"),
-      ));
+      const allSchemes = await fetchAll<Scheme>("/schemes");
       setSchemes(allSchemes.filter((scheme) => scheme.term.id === offering.term.id));
     } catch (requestError) {
       setSchemeError(schemeErrorMessage(requestError, "Gagal memuat skema."));
@@ -276,6 +290,16 @@ export function SchedulePage() {
       setAddingSchemeId("");
     }
   }
+
+  // Kelayakan berlaku untuk periode aktif saja.
+  const eligibilityOf = (offering: Offering) =>
+    offering.term.isActive ? studyMap.get(offering.course.id) : undefined;
+  const selectedCourse = selectedOffering ? eligibilityOf(selectedOffering) : undefined;
+  // Kotak izin hanya muncul bila penghalangnya prasyarat saja.
+  const needsPermission = Boolean(
+    selectedCourse && selectedCourse.status !== "PASSED" && selectedCourse.reasons.length > 0 &&
+    selectedCourse.reasons.every((reason) => reason.code === "PREREQUISITE"),
+  );
 
   const threadId = searchParams.get("diskusi") ?? "";
 
@@ -421,6 +445,7 @@ export function SchedulePage() {
           </label>
         </div>
         {optionsError && <ErrorBox message={optionsError} />}
+        {studyMapError && <ErrorBox message={studyMapError} />}
         {optionsError && (
           <Button variant="secondary" className="w-fit" onClick={() => setReloadKey((key) => key + 1)}>
             Muat ulang filter
@@ -470,7 +495,16 @@ export function SchedulePage() {
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <Badge>{languageLabel(offering.language)}</Badge>
+                    {eligibilityOf(offering)?.status === "PASSED" && <Badge tone="success">Sudah dikuasai</Badge>}
+                    {eligibilityOf(offering)?.status !== "PASSED" && eligibilityOf(offering)?.eligible === false && (
+                      <Badge tone="warning">Belum bisa diambil</Badge>
+                    )}
                   </div>
+                  {eligibilityOf(offering)?.eligible === false && eligibilityOf(offering)?.status !== "PASSED" && (
+                    <p className="m-0 text-sm text-amber-800">
+                      {eligibilityOf(offering)?.reasons.map((reason) => reason.message).join(" ")}
+                    </p>
+                  )}
                   <div className="mt-1 flex flex-wrap gap-2">
                     <Button disabled={stale || !offering.term.isActive} onClick={() => void chooseScheme(offering)}>
                       Tambah ke skema

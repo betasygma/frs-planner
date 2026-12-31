@@ -302,6 +302,15 @@ Halaman utas sudah diaudit di 375px (Tahap 7). Daftar Diskusi dan halaman Admin 
 
 ## Riwayat dan saran commit
 
+### 0.28: perbaikan uji Tahap 12
+
+- Kartu Jadwal kini menandai "Belum bisa diambil" (dengan alasan) dan "Sudah dikuasai". Sebelumnya kelas tersebut tidak bisa dibedakan.
+- Menunggu uji manual 1 sampai 7.
+
+```bash
+git commit -m "fix: show course eligibility on schedule cards"
+```
+
 ### 0.27: Tahap 12
 
 - Skema periode aktif divalidasi ulang saat dibaca (kelayakan, batas SKS); status "Perlu ditinjau" dengan alasan per kelas.
