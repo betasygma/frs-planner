@@ -1,4 +1,4 @@
-import { IsOptional, IsString, MaxLength, MinLength } from "class-validator";
+import { IsBoolean, IsOptional, IsString, MaxLength, MinLength } from "class-validator";
 
 export class CreateSchemeDto {
   @IsString()
@@ -16,4 +16,10 @@ export class RenameSchemeDto {
   @MinLength(1)
   @MaxLength(100)
   name!: string;
+}
+
+export class AddItemDto {
+  @IsOptional()
+  @IsBoolean()
+  advisorApproved?: boolean;
 }

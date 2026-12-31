@@ -1,6 +1,6 @@
 # Improvement Log: UI/UX FRS Planner
 
-Versi: 0.26 (Tahap 11: aturan periode)
+Versi: 0.27 (Tahap 12: validasi ulang skema)
 Basis: commit `be57f98`
 Acuan desain: `docs/ui-spec.md` versi 3.1 dan `docs/brand-guidelines.md`. `features.md` mengikat sebagai batas minimum.
 
@@ -8,7 +8,7 @@ Acuan desain: `docs/ui-spec.md` versi 3.1 dan `docs/brand-guidelines.md`. `featu
 
 **Proyek.** FRS Planner, <https://github.com/betasygma/frs-planner>. NestJS, Prisma, PostgreSQL di `backend/`; React 19, Vite, Tailwind 4 di `frontend/`. Aturan produk: `docs/features.md`. Spec UI: `docs/ui-spec.md` versi 3.1.
 
-**Posisi.** Tahap 1 sampai 11 selesai di kode. Tahap 11: 149 test unit lolos; e2e dan uji manual menunggu pemilik. **Berikutnya: Tahap 12.** T3 baru diperlukan di Tahap 19. A13 dan A17 menunggu sumber resmi; data yang ada dipakai dulu.
+**Posisi.** Tahap 1 sampai 11 selesai dan lolos uji (149 test unit, 14 e2e, uji manual). Tahap 12 selesai di kode (157 test unit); e2e dan uji manual menunggu pemilik. **Berikutnya: Tahap 13.** T3 baru diperlukan di Tahap 19. A13 dan A17 menunggu sumber resmi; data yang ada dipakai dulu.
 
 **Cara kerja yang diminta pemilik.**
 
@@ -301,6 +301,17 @@ Halaman utas sudah diaudit di 375px (Tahap 7). Daftar Diskusi dan halaman Admin 
 - Build baseline berhasil dengan dependensi yang dipasang lewat npm, bukan lockfile pnpm.
 
 ## Riwayat dan saran commit
+
+### 0.27: Tahap 12
+
+- Skema periode aktif divalidasi ulang saat dibaca (kelayakan, batas SKS); status "Perlu ditinjau" dengan alasan per kelas.
+- Skema periode tidak aktif hanya baca, tetapi boleh dihapus pemiliknya.
+- Ambil bersama prasyarat lewat centang "izin dosen wali" (migrasi `SchemeItem.advisorApproved`). Prasyarat harus di skema yang sama dan layak sendiri, jadi tidak berantai.
+- Batasan: izin tidak diverifikasi; setelah nilai periode aktif diisi, skema periode itu bisa ditandai "sudah dikuasai" sampai admin mengganti periode aktif.
+
+```bash
+git commit -m "feat: revalidate schemes and allow taking prerequisites together"
+```
 
 ### 0.26: Tahap 11
 

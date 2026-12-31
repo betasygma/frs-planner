@@ -9,7 +9,7 @@ describe("SchemeService clash message", () => {
   it("names the class already in the scheme, not the one being added", async () => {
     const existing = offering("basis", "Basis Data", 420);
     const prisma = {
-      scheme: { findUnique: jest.fn().mockResolvedValue({ id: "s", userId: "u", termId: "t", items: [{ offering: existing }] }) },
+      scheme: { findUnique: jest.fn().mockResolvedValue({ id: "s", userId: "u", termId: "t", term: { isActive: true }, items: [{ offering: existing }] }) },
       classOffering: { findFirst: jest.fn().mockResolvedValue(offering("algo", "Algoritma", 480)) },
     };
     const academic = {

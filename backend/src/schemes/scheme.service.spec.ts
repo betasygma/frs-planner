@@ -7,11 +7,16 @@ function scheme(overrides: Record<string, unknown> = {}) {
     termId: "term-1",
     name: "Plan A",
     createdAt: new Date(),
-    term: { id: "term-1", year: 2026, type: "GASAL" },
+    term: { id: "term-1", year: 2026, type: "GASAL", isActive: true },
     items: [],
     ...overrides,
   };
 }
+
+const eligibleAcademic = (...ids: string[]) => ({
+  getStudyMap: jest.fn().mockResolvedValue({ data: ids.map((id) => ({ id, eligible: true })) }),
+  getSummary: jest.fn().mockResolvedValue({ sksLimit: 24 }),
+});
 
 describe("SchemeService", () => {
   it("lists owned schemes and computes OK status", async () => {
@@ -43,7 +48,7 @@ describe("SchemeService", () => {
 
   it("creates a scheme for the active term", async () => {
     const prisma = {
-      term: { findFirst: jest.fn().mockResolvedValue({ id: "term-1" }) },
+      term: { findFirst: jest.fn().mockResolvedValue({ id: "term-1", isActive: true }) },
       scheme: {
         create: jest.fn().mockResolvedValue(scheme()),
       },
@@ -179,7 +184,7 @@ describe("SchemeService", () => {
         findUnique: jest.fn().mockResolvedValue(deletedScheme),
       },
     };
-    const service = new SchemeService(prisma as never, {} as never);
+    const service = new SchemeService(prisma as never, eligibleAcademic("course-1") as never);
     const result = await service.findOne("student-1", "scheme-1");
 
     expect(result.status).toBe("OUTDATED");
@@ -237,7 +242,7 @@ describe("SchemeService", () => {
       }],
     });
     const prisma = { scheme: { findUnique: jest.fn().mockResolvedValue(changed) } };
-    const result = await new SchemeService(prisma as never, {} as never).findOne("student-1", "scheme-1");
+    const result = await new SchemeService(prisma as never, eligibleAcademic("course-1") as never).findOne("student-1", "scheme-1");
 
     expect(result.status).toBe(expected);
   });

@@ -38,6 +38,9 @@ interface SchemeItem {
   endMin: number;
   room: string;
   meetings: SchemeMeeting[];
+  sks: number;
+  advisorApproved: boolean;
+  issue: string | null;
 }
 
 interface Scheme {
@@ -46,7 +49,7 @@ interface Scheme {
   status: SchemeStatus;
   reason: string | null;
   items: SchemeItem[];
-  term: { id: string; year: number; type: "GASAL" | "GENAP" };
+  term: { id: string; year: number; type: "GASAL" | "GENAP"; isActive: boolean };
 }
 
 interface AcademicSummary {
@@ -317,7 +320,7 @@ export function SchemesPage() {
       ) : (
         <section aria-label="Daftar skema" className="grid gap-6">
           {schemes.map((scheme) => {
-            const totalSks = scheme.items.reduce((sum, item) => sum + item.course.sks, 0);
+            const totalSks = scheme.items.reduce((sum, item) => sum + item.sks, 0);
             const slots = scheme.items.flatMap((item) =>
               meetingsFor(item).map((meeting) => ({ item, meeting })),
             );
@@ -333,10 +336,13 @@ export function SchemesPage() {
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-sm text-slate-600">{periodLabel(scheme.term.year, scheme.term.type)}</span>
                       <Badge tone={statusTone(scheme.status)}>{statusLabel(scheme.status)}</Badge>
+                      {!scheme.term.isActive && <Badge>Hanya baca</Badge>}
                     </div>
-                    {scheme.reason && <p className="text-sm text-red-700">{scheme.reason}</p>}
+                    {scheme.reason && <p className={`text-sm ${scheme.status === "CONFLICT" ? "text-red-700" : "text-amber-800"}`}>{scheme.reason}</p>}
                   </div>
                   <div className="flex flex-wrap gap-2">
+                    {scheme.term.isActive && (
+                      <>
                     <Button
                       disabled={saving}
                       onClick={() => {
@@ -351,6 +357,8 @@ export function SchemesPage() {
                     <Button disabled={saving} onClick={() => void duplicateScheme(scheme)} variant="secondary">
                       Duplikasi
                     </Button>
+                      </>
+                    )}
                     <Button
                       disabled={saving}
                       onClick={() => {
@@ -366,7 +374,9 @@ export function SchemesPage() {
 
                 <section className="flex flex-wrap items-center gap-3" aria-label="Total SKS">
                   <strong className="text-sm text-slate-700">Total SKS</strong>
-                  <Badge tone={totalSks > sksLimit ? "danger" : "neutral"}>{totalSks} / {sksLimit} SKS</Badge>
+                  <Badge tone={scheme.term.isActive && totalSks > sksLimit ? "danger" : "neutral"}>
+                    {scheme.term.isActive ? `${totalSks} / ${sksLimit} SKS` : `${totalSks} SKS`}
+                  </Badge>
                 </section>
 
                 <section className="grid gap-3" aria-label="Jadwal mingguan">
@@ -402,7 +412,9 @@ export function SchemesPage() {
                 <section className="grid gap-3" aria-label={`Kelas di skema ${scheme.name}`}>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="font-semibold text-slate-900">Kelas dalam skema</h3>
-                    <Link className="text-sm font-semibold text-blue-700 underline" to="/schedule">Tambah dari jadwal</Link>
+                    {scheme.term.isActive && (
+                      <Link className="text-sm font-semibold text-blue-700 underline" to="/schedule">Tambah dari jadwal</Link>
+                    )}
                   </div>
                   {scheme.items.length === 0 ? (
                     <p className="text-sm text-slate-600">Belum ada kelas ditambahkan.</p>
@@ -413,7 +425,7 @@ export function SchemesPage() {
                           <div className="grid gap-1">
                             <strong className="text-sm text-slate-900">{item.course.code} · {item.course.name}</strong>
                             <span className="text-xs text-slate-600">
-                              Kelas {item.className} · {item.course.sks} SKS
+                              Kelas {item.className} · {item.sks} SKS
                               {meetingsFor(item).map((meeting, index) => (
                                 <span key={`${meeting.day}-${meeting.startMin}-${index}`}>
                                   {" · "}{DAY_LABELS[meeting.day] ?? meeting.day} {formatTime(meeting.startMin)}–{formatTime(meeting.endMin)}
@@ -421,7 +433,10 @@ export function SchemesPage() {
                               ))}
                             </span>
                             {item.deleted && <Badge tone="danger">Kelas telah dihapus</Badge>}
+                            {item.advisorApproved && <span className="justify-self-start"><Badge>Izin dosen wali</Badge></span>}
+                            {item.issue && <p className="m-0 text-sm text-amber-800">{item.issue}</p>}
                           </div>
+                          {scheme.term.isActive && (
                           <Button
                             disabled={saving}
                             onClick={() => {
@@ -432,6 +447,7 @@ export function SchemesPage() {
                           >
                             Hapus kelas
                           </Button>
+                          )}
                         </li>
                       ))}
                     </ul>

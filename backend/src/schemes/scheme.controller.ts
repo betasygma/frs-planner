@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Req } from "@nestjs/common";
 import { PageQueryDto } from "../common/pagination";
 import { AuthenticatedRequest } from "../auth/jwt-auth.guard";
-import { CreateSchemeDto, RenameSchemeDto } from "./dto";
+import { AddItemDto, CreateSchemeDto, RenameSchemeDto } from "./dto";
 import { SchemeService } from "./scheme.service";
 
 @Controller("schemes")
@@ -47,8 +47,9 @@ export class SchemeController {
     @Req() request: AuthenticatedRequest,
     @Param("id") schemeId: string,
     @Param("offeringId") offeringId: string,
+    @Body() dto?: AddItemDto,
   ) {
-    return this.schemeService.addItem(request.user.sub, schemeId, offeringId);
+    return this.schemeService.addItem(request.user.sub, schemeId, offeringId, dto?.advisorApproved === true);
   }
 
   @Delete(":id/items/:offeringId")

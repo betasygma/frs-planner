@@ -57,6 +57,9 @@ Common: list endpoints accept `page` (default 1), `limit` (default 20, max 100) 
 - Each schedule entry (day and time) is a separate class option, even when two entries share course and class code.
 - Clash: same day and `startA < endB && startB < endA`, checked for every meeting pair. Reject with 409 and name the clashing class.
 - Also reject: two classes of the same course (409), ineligible course (422), total SKS over the limit (422).
+- Schemes of the active period are revalidated when read: a saved class that is no longer eligible, or a total above the SKS limit, marks the scheme `OUTDATED` with the reason.
+- Schemes of inactive periods are read only: no create, rename, duplicate, add or remove. The owner may still delete them. They are not revalidated.
+- A course whose only blocker is unmet prerequisites may be added if the student ticks "izin dosen wali" and every such prerequisite is in the same scheme and eligible on its own. Removing a prerequisite flags the dependent class. The permission is self-declared.
 - A scheme is private to its owner (others get 403).
 - When a class changes or is deleted, keep the item and mark the scheme `CONFLICT` or `OUTDATED` with the reason. Never remove automatically.
 
@@ -103,8 +106,6 @@ The rules above describe the current code. Each item below replaces or extends t
 
 | Stage | Rule | Change |
 | --- | --- | --- |
-| 12 | F5 | Schemes are revalidated (eligibility and SKS limit) when read. Schemes of inactive periods are read only. |
-| 12 | F3, F5 | A course may be taken together with its prerequisite in one scheme if the student ticks "izin dosen wali". The prerequisite must itself be eligible; removing it flags the dependent class. |
 | 15 | F2, F3 | Searching courses by code or name when adding a grade; search in Grades and Study Map. |
 | 19 | F6 | A student can like ("Suka") a comment once, and undo it. |
 | 19 | New | Home page: greeting and account information, academic summary, latest schedule publications of the active period (new student endpoint), schemes of the active period. |

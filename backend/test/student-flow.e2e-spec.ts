@@ -53,7 +53,7 @@ describe("Student flows after admin changes", () => {
       })
     ).id;
     courseId = (await prisma.course.create({ data: { code, name: "E2E Flow", sks: 3, semester: 1, type: "CORE" } })).id;
-    termId = (await prisma.term.create({ data: { year: 2098, type: "GASAL" } })).id;
+    termId = (await prisma.term.create({ data: { year: 2098, type: "GASAL", isActive: true } })).id;
     adminAuth = await login(adminEmail);
     studentAuth = await login(studentEmail);
   });

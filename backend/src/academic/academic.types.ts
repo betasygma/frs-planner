@@ -32,4 +32,6 @@ export interface AcademicSummary {
 export interface LockedReason {
   code: string;
   message: string;
+  /** Diisi untuk alasan PREREQUISITE. */
+  courseId?: string;
 }

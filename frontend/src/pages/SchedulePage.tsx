@@ -33,7 +33,7 @@ interface Meeting {
 interface Offering {
   id: string;
   course: { id: string; code: string; name: string; sks: number };
-  term: { id: string; year: number; type: "GASAL" | "GENAP" };
+  term: { id: string; year: number; type: "GASAL" | "GENAP"; isActive: boolean };
   className: string;
   day: string;
   startMin: number;
@@ -147,6 +147,9 @@ export function SchedulePage() {
   const [loadingSchemes, setLoadingSchemes] = useState(false);
   const [schemeError, setSchemeError] = useState("");
   const [addingSchemeId, setAddingSchemeId] = useState("");
+  // Kotak izin hanya muncul bila penghalangnya prasyarat saja.
+  const [needsPermission, setNeedsPermission] = useState(false);
+  const [advisorApproved, setAdvisorApproved] = useState(false);
   const [openingDiscussionId, setOpeningDiscussionId] = useState("");
   const [discussionError, setDiscussionError] = useState("");
   const [newThreadOffering, setNewThreadOffering] = useState<Offering | null>(null);
@@ -236,8 +239,18 @@ export function SchedulePage() {
     setSchemes([]);
     setSchemeError("");
     setLoadingSchemes(true);
+    setNeedsPermission(false);
+    setAdvisorApproved(false);
     try {
-      const allSchemes = await fetchAll<Scheme>("/schemes");
+      const [allSchemes, studyMap] = await Promise.all([
+        fetchAll<Scheme>("/schemes"),
+        apiRequest<{ data: { id: string; status: string; reasons: { code: string }[] }[] }>("/academic/study-map"),
+      ]);
+      const course = studyMap.data.find((item) => item.id === offering.course.id);
+      setNeedsPermission(Boolean(
+        course && course.status !== "PASSED" && course.reasons.length > 0 &&
+        course.reasons.every((reason) => reason.code === "PREREQUISITE"),
+      ));
       setSchemes(allSchemes.filter((scheme) => scheme.term.id === offering.term.id));
     } catch (requestError) {
       setSchemeError(schemeErrorMessage(requestError, "Gagal memuat skema."));
@@ -251,7 +264,10 @@ export function SchedulePage() {
     setAddingSchemeId(scheme.id);
     setSchemeError("");
     try {
-      await apiRequest(`/schemes/${scheme.id}/items/${selectedOffering.id}`, { method: "POST" });
+      await apiRequest(`/schemes/${scheme.id}/items/${selectedOffering.id}`, {
+        method: "POST",
+        body: JSON.stringify({ advisorApproved }),
+      });
       setNotice(`${selectedOffering.course.code} berhasil ditambahkan ke ${scheme.name}.`);
       setSelectedOffering(null);
     } catch (requestError) {
@@ -456,7 +472,7 @@ export function SchedulePage() {
                     <Badge>{languageLabel(offering.language)}</Badge>
                   </div>
                   <div className="mt-1 flex flex-wrap gap-2">
-                    <Button disabled={stale} onClick={() => void chooseScheme(offering)}>
+                    <Button disabled={stale || !offering.term.isActive} onClick={() => void chooseScheme(offering)}>
                       Tambah ke skema
                     </Button>
                     <Button
@@ -470,6 +486,9 @@ export function SchedulePage() {
                   </div>
                   {discussionUnavailable && (
                     <p className="m-0 text-xs text-slate-600">Diskusi belum tersedia karena dosen belum diketahui.</p>
+                  )}
+                  {!offering.term.isActive && (
+                    <p className="m-0 text-xs text-slate-600">Periode tidak aktif, tidak bisa ditambahkan ke skema.</p>
                   )}
                 </article>
               );
@@ -511,17 +530,29 @@ export function SchedulePage() {
             <p className="text-sm text-slate-600">
               Tambahkan {selectedOffering.course.code} · Kelas {selectedOffering.className} ke skema periode {periodLabel(selectedOffering.term.year, selectedOffering.term.type)}.
             </p>
+            {schemeError && <ErrorBox message={schemeError} />}
+            {needsPermission && !loadingSchemes && (
+              <label className="flex min-h-11 items-start gap-3 text-sm text-slate-700">
+                <input
+                  type="checkbox"
+                  className="mt-0.5 h-5 w-5"
+                  checked={advisorApproved}
+                  onChange={(event) => setAdvisorApproved(event.target.checked)}
+                />
+                Saya sudah mendapat izin dosen wali untuk mengambilnya bersama prasyarat. Prasyaratnya harus sudah ada di skema.
+              </label>
+            )}
             {loadingSchemes ? (
               <Spinner label="Memuat skema..." />
-            ) : schemeError ? (
-              <ErrorBox message={schemeError} />
             ) : matchingSchemes.length === 0 ? (
+              !schemeError && (
               <EmptyState
                 title="Belum ada skema untuk periode ini"
                 description="Buat skema periode ini terlebih dahulu untuk menambahkan kelas."
               >
                 <Link className="font-semibold text-blue-700 underline" to="/schemes">Buka skema jadwal</Link>
               </EmptyState>
+              )
             ) : (
               <div className="grid gap-2">
                 {matchingSchemes.map((scheme) => (

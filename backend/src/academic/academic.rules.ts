@@ -139,7 +139,7 @@ export function getEligibilityReasons(
   for (const prereqId of prerequisiteAttempts(attempts, prerequisiteIds, activeYear, activeTerm)) {
     const prerequisite = attempts.find((attempt) => attempt.courseId === prereqId);
     const name = courseNames?.get(prereqId) ?? prerequisite?.courseName ?? "Mata kuliah prasyarat";
-    reasons.push({ code: "PREREQUISITE", message: `${name} belum lulus sampai periode aktif.` });
+    reasons.push({ code: "PREREQUISITE", message: `${name} belum lulus sampai periode aktif.`, courseId: prereqId });
   }
 
   if (course.courseName === "Kerja Praktik" || course.courseName === "Magang") {

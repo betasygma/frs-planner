@@ -164,7 +164,7 @@ describe("controllers", () => {
     expect(service.rename).toHaveBeenCalledWith("user-1", "scheme-1", dto);
     expect(service.duplicate).toHaveBeenCalledWith("user-1", "scheme-1");
     expect(service.delete).toHaveBeenCalledWith("user-1", "scheme-1");
-    expect(service.addItem).toHaveBeenCalledWith("user-1", "scheme-1", "offering-1");
+    expect(service.addItem).toHaveBeenCalledWith("user-1", "scheme-1", "offering-1", false);
     expect(service.removeItem).toHaveBeenCalledWith("user-1", "scheme-1", "offering-1");
   });
 });

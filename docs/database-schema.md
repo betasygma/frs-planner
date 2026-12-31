@@ -136,6 +136,7 @@ model Scheme {
 model SchemeItem {
   schemeId   String
   offeringId String
+  advisorApproved Boolean @default(false)
   @@id([schemeId, offeringId])
 }
 

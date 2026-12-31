@@ -39,6 +39,7 @@ const EXACT: Record<string, string> = {
   "Scheme name already exists for this term": "Nama skema sudah digunakan untuk periode ini.",
   "Offering belongs to another term": "Kelas berasal dari periode yang berbeda.",
   "Course is already mastered": "Mata kuliah ini sudah dikuasai.",
+  "Schemes of an inactive period are read only": "Skema periode yang tidak aktif hanya bisa dilihat.",
   "Course is not eligible": "Mata kuliah ini belum memenuhi syarat.",
   "Course code already exists": "Kode mata kuliah sudah dipakai.",
   "This course name is used by eligibility rules": "Nama mata kuliah ini dipakai aturan kelayakan, jadi tidak bisa diubah.",
@@ -58,6 +59,7 @@ const EXACT: Record<string, string> = {
 
 const PATTERNS: [RegExp, (match: string) => string][] = [
   [/^Clashes with (.+)$/, (name) => `Jadwal bentrok dengan ${name}.`],
+  [/^Add the prerequisite to this scheme first: (.+)$/, (names) => `Tambahkan dulu prasyaratnya ke skema ini: ${names}.`],
   [/^Two classes of (.+) are not allowed$/, (name) => `${name} sudah memiliki kelas lain dalam skema.`],
   [/^Total SKS exceeds the (\d+) SKS limit$/, (limit) => `Total SKS melebihi batas ${limit} SKS.`],
   [/^Course is not eligible: (.+)$/s, (reasons) => `Belum bisa diambil. ${reasons}`],
