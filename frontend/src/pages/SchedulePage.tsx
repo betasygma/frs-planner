@@ -21,6 +21,7 @@ import {
   Spinner,
   Toast,
 } from "../components/ui";
+import { periodLabel } from "../lib/period";
 
 interface Meeting {
   day: string;
@@ -321,8 +322,6 @@ export function SchedulePage() {
   const items = result?.data ?? [];
   const stale = result !== null && result.query !== queryString;
   const activeTerm = options.terms.find((term) => term.isActive);
-  const termLabel = (term: FilterOptions["terms"][number]) =>
-    `${term.year} ${term.type === "GASAL" ? "Gasal" : "Genap"}`;
 
   return (
     <main className="page grid gap-6">
@@ -361,9 +360,9 @@ export function SchedulePage() {
             value={termFilter === activeTerm?.id ? "" : termFilter}
             onChange={(event) => setFilter("term", event.target.value)}
           >
-            <option value="">{activeTerm ? `${termLabel(activeTerm)} (aktif)` : "Periode aktif"}</option>
+            <option value="">{activeTerm ? `${periodLabel(activeTerm.year, activeTerm.type)} (aktif)` : "Periode aktif"}</option>
             {options.terms.filter((term) => !term.isActive)
-              .map((term) => <option key={term.id} value={term.id}>{termLabel(term)}</option>)}
+              .map((term) => <option key={term.id} value={term.id}>{periodLabel(term.year, term.type)}</option>)}
           </Select>
           <Select label="Hari" value={filter("day")} onChange={(event) => setFilter("day", event.target.value)}>
             <option value="">Semua hari</option>
@@ -441,7 +440,7 @@ export function SchedulePage() {
                   <header className="grid gap-1">
                     <h2 className="m-0 font-semibold text-slate-900">{offering.course.code} · {offering.course.name}</h2>
                     <p className="m-0 text-sm text-slate-600">
-                      Kelas {offering.className} · {offering.course.sks} SKS · {offering.term.year} {offering.term.type}
+                      Kelas {offering.className} · {offering.course.sks} SKS · {periodLabel(offering.term.year, offering.term.type)}
                     </p>
                   </header>
                   <div className="grid gap-2 text-sm text-slate-700">
@@ -455,7 +454,6 @@ export function SchedulePage() {
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <Badge>{languageLabel(offering.language)}</Badge>
-                    <Badge>{offering.term.type === "GASAL" ? "Gasal" : "Genap"}</Badge>
                   </div>
                   <div className="mt-1 flex flex-wrap gap-2">
                     <Button disabled={stale} onClick={() => void chooseScheme(offering)}>
@@ -511,7 +509,7 @@ export function SchedulePage() {
         {selectedOffering && (
           <div className="grid gap-4">
             <p className="text-sm text-slate-600">
-              Tambahkan {selectedOffering.course.code} · Kelas {selectedOffering.className} ke skema semester {selectedOffering.term.year} {selectedOffering.term.type}.
+              Tambahkan {selectedOffering.course.code} · Kelas {selectedOffering.className} ke skema periode {periodLabel(selectedOffering.term.year, selectedOffering.term.type)}.
             </p>
             {loadingSchemes ? (
               <Spinner label="Memuat skema..." />

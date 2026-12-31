@@ -24,6 +24,9 @@ export interface AcademicSummary {
   currentSemester: number;
   sksLimit: number;
   activeTerm: { id: string; year: number; type: TermType } | null;
+  entryPeriod: { year: number; type: TermType } | null;
+  /** Jumlah nilai di luar periode masuk sampai periode aktif. */
+  invalidPeriodCount: number;
 }
 
 export interface LockedReason {

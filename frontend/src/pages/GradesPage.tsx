@@ -17,12 +17,11 @@ import {
   Toast,
 } from "../components/ui";
 import type { Paginated } from "../lib/pagination";
+import { listPeriods, periodKey, periodLabel, suggestPeriod, type TermType } from "../lib/period";
 
 const gradeOptions = ["A", "AB", "B", "BC", "C", "D", "E"] as const;
-const termOptions = ["GASAL", "GENAP"] as const;
 
 type GradeValue = (typeof gradeOptions)[number];
-type TermValue = (typeof termOptions)[number];
 
 interface Course {
   archived?: boolean;
@@ -30,6 +29,7 @@ interface Course {
   code: string;
   name: string;
   sks: number;
+  semester: number;
 }
 
 interface Grade {
@@ -37,8 +37,9 @@ interface Grade {
   courseId: string;
   grade: GradeValue;
   year: number;
-  term: TermValue;
+  term: TermType;
   course: Course;
+  periodIssue: "BEFORE_ENTRY" | "AFTER_ACTIVE" | null;
 }
 
 interface Summary {
@@ -47,28 +48,28 @@ interface Summary {
   earnedSks: number;
   currentSemester: number;
   sksLimit: number;
-  activeTerm: { year: number; type: TermValue } | null;
+  activeTerm: { year: number; type: TermType } | null;
+  entryPeriod: { year: number; type: TermType } | null;
+  invalidPeriodCount: number;
 }
 
 interface GradeFormValues {
   courseId: string;
   grade: GradeValue | "";
-  year: string;
-  term: TermValue | "";
+  /** Hasil periodKey, mis. "2026:GASAL". */
+  period: string;
 }
 
 interface GradeFieldErrors {
   courseId?: string;
   grade?: string;
-  year?: string;
-  term?: string;
+  period?: string;
 }
 
 const emptyForm: GradeFormValues = {
   courseId: "",
   grade: "",
-  year: "",
-  term: "",
+  period: "",
 };
 
 function requestErrorMessage(error: unknown): string {
@@ -80,10 +81,6 @@ function requestErrorMessage(error: unknown): string {
     }
   }
   return error instanceof Error ? error.message : "Permintaan gagal. Coba lagi.";
-}
-
-function termLabel(term: TermValue): string {
-  return term === "GASAL" ? "Gasal" : "Genap";
 }
 
 function gradeTone(grade: GradeValue): "success" | "warning" | "danger" {
@@ -100,10 +97,6 @@ function gradeStatus(grade: GradeValue): string {
 
 function gradeValueFrom(value: string): GradeValue | "" {
   return gradeOptions.find((grade) => grade === value) ?? "";
-}
-
-function termValueFrom(value: string): TermValue | "" {
-  return termOptions.find((term) => term === value) ?? "";
 }
 
 export function GradesPage() {
@@ -126,6 +119,16 @@ export function GradesPage() {
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  // Periode yang dipilih sendiri tidak boleh ditimpa isian otomatis.
+  const [periodTouched, setPeriodTouched] = useState(false);
+  const [periodSuggested, setPeriodSuggested] = useState(false);
+
+  const activePeriod = summary?.activeTerm ?? { year: new Date().getFullYear(), type: "GENAP" as const };
+  const periods = listPeriods(
+    summary?.entryPeriod ?? { year: activePeriod.year - 7, type: "GASAL" },
+    activePeriod,
+  );
+  const notStarted = periods.length === 0;
 
   const loadData = useCallback(async (): Promise<void> => {
     // Jawaban yang tertinggal (mis. pindah halaman cepat) tidak boleh menimpa yang baru.
@@ -173,9 +176,10 @@ export function GradesPage() {
     setEditingGrade(null);
     setFormValues({
       ...emptyForm,
-      year: summary?.activeTerm ? String(summary.activeTerm.year) : "",
-      term: summary?.activeTerm?.type ?? "",
+      period: summary?.activeTerm ? periodKey(summary.activeTerm) : "",
     });
+    setPeriodTouched(false);
+    setPeriodSuggested(false);
     setFieldErrors({});
     setFormError(null);
     setFormOpen(true);
@@ -186,12 +190,25 @@ export function GradesPage() {
     setFormValues({
       courseId: grade.courseId,
       grade: grade.grade,
-      year: String(grade.year),
-      term: grade.term,
+      period: grade.periodIssue ? "" : periodKey({ year: grade.year, type: grade.term }),
     });
+    setPeriodTouched(true);
+    setPeriodSuggested(false);
     setFieldErrors({});
     setFormError(null);
     setFormOpen(true);
+  }
+
+  function selectCourse(courseId: string): void {
+    updateFormField("courseId", courseId);
+    if (periodTouched) return;
+    const course = courses.find((item) => item.id === courseId);
+    const suggestion = course && summary?.entryPeriod && summary.activeTerm
+      ? suggestPeriod(course.semester, summary.entryPeriod, summary.activeTerm)
+      : null;
+    const period = suggestion ?? summary?.activeTerm;
+    if (period) updateFormField("period", periodKey(period));
+    setPeriodSuggested(Boolean(suggestion));
   }
 
   function validateForm(): boolean {
@@ -202,12 +219,8 @@ export function GradesPage() {
     if (!formValues.grade) {
       errors.grade = "Pilih nilai.";
     }
-    const year = Number(formValues.year);
-    if (!Number.isInteger(year) || year < 2000 || year > 2100) {
-      errors.year = "Masukkan tahun antara 2000 dan 2100.";
-    }
-    if (!formValues.term) {
-      errors.term = "Pilih periode.";
+    if (!periods.some((period) => periodKey(period) === formValues.period)) {
+      errors.period = "Pilih periode.";
     }
     setFieldErrors(errors);
     return Object.keys(errors).length === 0;
@@ -223,8 +236,8 @@ export function GradesPage() {
       const payload = {
         courseId: formValues.courseId,
         grade: formValues.grade,
-        year: Number(formValues.year),
-        term: formValues.term,
+        year: Number(formValues.period.split(":")[0]),
+        term: formValues.period.split(":")[1],
       };
       if (editingGrade) {
         await apiRequest<Grade>(`/grades/${editingGrade.id}`, {
@@ -302,11 +315,11 @@ export function GradesPage() {
           <h1 className="text-2xl font-bold text-slate-900">Nilai Akademik</h1>
           {summary?.activeTerm && (
             <p className="mt-1 text-sm text-slate-600">
-              Periode aktif: {summary.activeTerm.year} {termLabel(summary.activeTerm.type)}
+              Periode aktif: {periodLabel(summary.activeTerm.year, summary.activeTerm.type)}
             </p>
           )}
         </div>
-        <Button onClick={openCreateForm}>Tambah nilai</Button>
+        <Button disabled={notStarted} onClick={openCreateForm}>Tambah nilai</Button>
       </header>
 
       <RefreshIndicator active={isLoading} />
@@ -318,6 +331,18 @@ export function GradesPage() {
       )}
       {successMessage && (
         <Toast message={successMessage} onDismiss={() => setSuccessMessage(null)} />
+      )}
+
+      {notStarted && summary?.entryPeriod && (
+        <p className="text-sm text-slate-600">
+          Nilai bisa diisi mulai {periodLabel(summary.entryPeriod.year, summary.entryPeriod.type)}.
+        </p>
+      )}
+      {summary && summary.invalidPeriodCount > 0 && (
+        <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          {summary.invalidPeriodCount} nilai bertanda "Periksa periode": periodenya sebelum Anda masuk atau sesudah
+          periode aktif. Ubah periodenya lewat tombol Ubah.
+        </p>
       )}
 
       {summary && (
@@ -336,7 +361,7 @@ export function GradesPage() {
           </Card>
           <Card className="grid gap-2">
             <span className="text-sm text-slate-600">Semester</span>
-            <strong className="text-2xl text-slate-900">{summary.currentSemester}</strong>
+            <strong className="text-2xl text-slate-900">{summary.currentSemester || "Belum mulai"}</strong>
           </Card>
           <Card className="grid gap-2">
             <span className="text-sm text-slate-600">Batas SKS</span>
@@ -350,7 +375,7 @@ export function GradesPage() {
           title="Belum ada nilai"
           description="Tambahkan nilai semester untuk melihat IPS, IPK, dan status akademik."
         >
-          <Button onClick={openCreateForm}>Tambah nilai pertama</Button>
+          <Button disabled={notStarted} onClick={openCreateForm}>Tambah nilai pertama</Button>
         </EmptyState>
       ) : (
         <>
@@ -362,7 +387,8 @@ export function GradesPage() {
                   <strong className="text-sm text-slate-900 [overflow-wrap:anywhere]">{grade.course.code} · {grade.course.name}</strong>
                   <div className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
                     <Badge tone={gradeTone(grade.grade)}>{grade.grade} · {gradeStatus(grade.grade)}</Badge>
-                    <span>{grade.course.sks} SKS · {grade.year} {termLabel(grade.term)}</span>
+                    <span>{grade.course.sks} SKS · {periodLabel(grade.year, grade.term)}</span>
+                    {grade.periodIssue && <Badge tone="warning">Periksa periode</Badge>}
                   </div>
                   {gradeActions(grade)}
                 </Card>
@@ -391,7 +417,12 @@ export function GradesPage() {
                         {grade.grade} · {gradeStatus(grade.grade)}
                       </Badge>
                     </td>
-                    <td className="px-3 py-3">{grade.year} {termLabel(grade.term)}</td>
+                    <td className="px-3 py-3">
+                      <div className="grid justify-items-start gap-1">
+                        <span>{periodLabel(grade.year, grade.term)}</span>
+                        {grade.periodIssue && <Badge tone="warning">Periksa periode</Badge>}
+                      </div>
+                    </td>
                     <td className="px-3 py-3">{grade.course.sks}</td>
                     <td className="px-3 py-3">
                       {gradeActions(grade)}
@@ -421,7 +452,7 @@ export function GradesPage() {
             required
             value={formValues.courseId}
             error={fieldErrors.courseId}
-            onChange={(event) => updateFormField("courseId", event.target.value)}
+            onChange={(event) => selectCourse(event.target.value)}
           >
             <option value="">Pilih mata kuliah</option>
             {courses.map((course) => (
@@ -441,30 +472,37 @@ export function GradesPage() {
             <option value="">Pilih nilai</option>
             {gradeOptions.map((grade) => <option key={grade} value={grade}>{grade}</option>)}
           </Select>
-          <Input
-            label="Tahun akademik"
-            name="year"
-            type="number"
-            min={2000}
-            max={2100}
-            step={1}
-            required
-            value={formValues.year}
-            error={fieldErrors.year}
-            onChange={(event) => updateFormField("year", event.target.value)}
-          />
-          <Select
-            label="Periode"
-            name="term"
-            required
-            value={formValues.term}
-            error={fieldErrors.term}
-            onChange={(event) => updateFormField("term", termValueFrom(event.target.value))}
-          >
-            <option value="">Pilih periode</option>
-            <option value="GASAL">Gasal</option>
-            <option value="GENAP">Genap</option>
-          </Select>
+          <div className="grid gap-2">
+            <Select
+              label="Periode"
+              name="period"
+              required
+              value={formValues.period}
+              error={fieldErrors.period}
+              onChange={(event) => {
+                setPeriodTouched(true);
+                setPeriodSuggested(false);
+                updateFormField("period", event.target.value);
+              }}
+            >
+              <option value="">Pilih periode</option>
+              {periods.map((period) => (
+                <option key={periodKey(period)} value={periodKey(period)}>
+                  {periodLabel(period.year, period.type)}
+                </option>
+              ))}
+            </Select>
+            {periodSuggested && (
+              <p className="m-0 text-sm text-slate-600">
+                Perkiraan dari semester mata kuliah. Ganti bila Anda mengambilnya di periode lain.
+              </p>
+            )}
+            {editingGrade?.periodIssue && (
+              <p className="m-0 text-sm text-amber-800">
+                Tersimpan: {periodLabel(editingGrade.year, editingGrade.term)}. Pilih periode yang benar.
+              </p>
+            )}
+          </div>
           <div className="flex justify-end gap-2 pt-2">
             <Button
               variant="secondary"
@@ -490,8 +528,8 @@ export function GradesPage() {
         onConfirm={() => void deleteGrade()}
         onClose={() => setDeleteTarget(null)}
       >
-        Hapus nilai {deleteTarget?.course.code} — {deleteTarget?.course.name} untuk periode {deleteTarget?.year}{" "}
-        {deleteTarget ? termLabel(deleteTarget.term) : ""}? Tindakan ini tidak dapat dibatalkan.
+        Hapus nilai {deleteTarget?.course.code} — {deleteTarget?.course.name} untuk periode{" "}
+        {deleteTarget ? periodLabel(deleteTarget.year, deleteTarget.term) : ""}? Tindakan ini tidak dapat dibatalkan.
       </ConfirmModal>
     </main>
   );

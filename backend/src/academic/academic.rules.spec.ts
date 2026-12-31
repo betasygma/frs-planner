@@ -13,6 +13,7 @@ import {
   isWeak,
   latestAttempts,
   prerequisiteAttempts,
+  periodIssue,
 } from "./academic.rules";
 
 function attempt(overrides: Partial<AttemptInput>): AttemptInput {
@@ -43,7 +44,7 @@ describe("Academic rules", () => {
     expect(calculateSksLimit(3, 3.5)).toBe(24);
   });
 
-  it("rejects prerequisites taken in the active term", () => {
+  it("accepts a prerequisite passed in the active term", () => {
     const reasons = prerequisiteAttempts(
       [attempt({ courseId: "prereq", year: 2026, term: "GASAL", grade: "A" })],
       ["prereq"],
@@ -51,7 +52,7 @@ describe("Academic rules", () => {
       "GASAL",
     );
 
-    expect(reasons).toEqual(["prereq"]);
+    expect(reasons).toEqual([]);
   });
 
   it("passes a prerequisite completed in an earlier term", () => {
@@ -220,5 +221,30 @@ describe("Academic rules", () => {
 
     expect(reasons).toEqual([]);
     expect(religionReasons).toEqual([]);
+  });
+});
+
+describe("Grade period rules", () => {
+  const entry = { year: 2024, type: "GENAP" as const };
+  const active = { year: 2026, type: "GASAL" as const };
+
+  it("allows the entry and active periods and rejects anything outside", () => {
+    expect(periodIssue(2024, "GENAP", entry, active)).toBeNull();
+    expect(periodIssue(2026, "GASAL", entry, active)).toBeNull();
+    expect(periodIssue(2024, "GASAL", entry, active)).toBe("BEFORE_ENTRY");
+    expect(periodIssue(2026, "GENAP", entry, active)).toBe("AFTER_ACTIVE");
+    expect(periodIssue(2090, "GASAL", null, null)).toBeNull();
+  });
+
+  it("does not count a prerequisite from a later period or with grade D", () => {
+    const attempt = (year: number, grade: "C" | "D") =>
+      ({ courseId: "prereq", grade, year, term: "GASAL" }) as never;
+
+    expect(prerequisiteAttempts([attempt(2027, "C")], ["prereq"], 2026, "GASAL")).toEqual(["prereq"]);
+    expect(prerequisiteAttempts([attempt(2025, "D")], ["prereq"], 2026, "GASAL")).toEqual(["prereq"]);
+  });
+
+  it("never returns a negative semester", () => {
+    expect(calculateCurrentSemester(2028, "GASAL", 2026, "GASAL")).toBe(0);
   });
 });

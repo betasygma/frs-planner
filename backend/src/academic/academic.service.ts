@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import { ConflictException, Injectable, NotFoundException, UnprocessableEntityException } from "@nestjs/common";
 import { Grade, TermType } from "@prisma/client";
 import { PageQueryDto, pageArgs, paginated } from "../common/pagination";
 import { PrismaService } from "../prisma/prisma.service";
@@ -17,6 +17,8 @@ import {
   isPassed,
   isWeak,
   latestAttempts,
+  Period,
+  periodIssue,
 } from "./academic.rules";
 import { CreateGradeDto, UpdateGradeDto } from "./dto";
 
@@ -51,6 +53,25 @@ export class AcademicService {
     });
   }
 
+  private async getEntryPeriod(userId: string): Promise<Period | null> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { entryYear: true, entryTerm: true },
+    });
+    return user?.entryYear && user.entryTerm ? { year: user.entryYear, type: user.entryTerm } : null;
+  }
+
+  private async assertGradePeriod(userId: string, year: number, term: TermType): Promise<void> {
+    const [entry, active] = await Promise.all([this.getEntryPeriod(userId), this.getActiveTerm()]);
+    const issue = periodIssue(year, term, entry, active);
+    if (issue === "BEFORE_ENTRY") {
+      throw new UnprocessableEntityException("Grade period is before the entry period");
+    }
+    if (issue === "AFTER_ACTIVE") {
+      throw new UnprocessableEntityException("Grade period is after the active period");
+    }
+  }
+
   private async getAttempts(userId: string): Promise<AttemptInput[]> {
     const grades = await this.prisma.gradeRecord.findMany({
       where: { userId },
@@ -76,7 +97,7 @@ export class AcademicService {
 
   async getGrades(userId: string, query: PageQueryDto = new PageQueryDto()) {
     const where = { userId };
-    const [data, total] = await Promise.all([
+    const [rows, total, entry, active] = await Promise.all([
       this.prisma.gradeRecord.findMany({
         where,
         include: { course: { select: { id: true, code: true, name: true, sks: true } } },
@@ -84,7 +105,10 @@ export class AcademicService {
         ...pageArgs(query),
       }),
       this.prisma.gradeRecord.count({ where }),
+      this.getEntryPeriod(userId),
+      this.getActiveTerm(),
     ]);
+    const data = rows.map((row) => ({ ...row, periodIssue: periodIssue(row.year, row.term, entry, active) }));
     return paginated(data, total, query);
   }
 
@@ -107,6 +131,8 @@ export class AcademicService {
       },
     });
     if (existing) throw new ConflictException("One attempt is allowed per course per term");
+
+    await this.assertGradePeriod(userId, dto.year, dto.term);
 
     return this.prisma.gradeRecord.create({
       data: { userId, ...dto },
@@ -138,6 +164,8 @@ export class AcademicService {
     });
     if (existing) throw new ConflictException("One attempt is allowed per course per term");
 
+    await this.assertGradePeriod(userId, dto.year, dto.term);
+
     return this.prisma.gradeRecord.update({
       where: { id: gradeId },
       data: {
@@ -167,8 +195,17 @@ export class AcademicService {
       this.getAttempts(userId),
     ]);
 
+    const entryPeriod = user?.entryYear && user.entryTerm
+      ? { year: user.entryYear, type: user.entryTerm }
+      : null;
+    const invalidPeriodCount = attempts.filter(
+      (attempt) => periodIssue(attempt.year, attempt.term, entryPeriod, activeTerm) !== null,
+    ).length;
+
     if (!activeTerm) {
       return {
+        entryPeriod,
+        invalidPeriodCount,
         ips: 0,
         ipk: calculateWeightedAverage(latestAttempts(attempts)),
         earnedSks: earnedSks(attempts),
@@ -208,6 +245,8 @@ export class AcademicService {
     }
 
     return {
+      entryPeriod,
+      invalidPeriodCount,
       ips,
       ipk: calculateWeightedAverage(latestAttempts(attempts)),
       earnedSks: earnedSks(attempts),

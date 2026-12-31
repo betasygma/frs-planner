@@ -4,6 +4,8 @@
 const EXACT: Record<string, string> = {
   "Course not found": "Mata kuliah tidak ditemukan.",
   "Grade not found": "Nilai tidak ditemukan.",
+  "Grade period is before the entry period": "Periode nilai tidak boleh sebelum periode masuk Anda.",
+  "Grade period is after the active period": "Periode nilai tidak boleh melewati periode aktif.",
   "Term not found": "Periode tidak ditemukan.",
   "Offering not found": "Kelas tidak ditemukan.",
   "Lecturer not found": "Dosen tidak ditemukan.",

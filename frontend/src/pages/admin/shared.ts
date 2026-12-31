@@ -1,3 +1,4 @@
+import { periodLabel } from "../../lib/period";
 export interface Term {
   id: string;
   year: number;
@@ -8,8 +9,7 @@ export interface Term {
 export const DAYS = ["SENIN", "SELASA", "RABU", "KAMIS", "JUMAT", "SABTU"] as const;
 
 export function termLabel(term: Term): string {
-  const type = term.type === "GASAL" ? "Gasal" : "Genap";
-  return `${type} ${term.year}${term.isActive ? " (aktif)" : ""}`;
+  return `${periodLabel(term.year, term.type)}${term.isActive ? " (aktif)" : ""}`;
 }
 
 export function formatTime(minutes: number): string {

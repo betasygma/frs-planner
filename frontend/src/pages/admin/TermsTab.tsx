@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { apiRequest } from "../../api/client";
 import { Badge, Button, ConfirmModal, ErrorBox, Input, Modal, Select, Toast } from "../../components/ui";
+import { periodLabel } from "../../lib/period";
 import { messageOf, termLabel, type Term } from "./shared";
 
 function errorText(error: unknown, fallback: string): string {
@@ -87,7 +88,8 @@ export function TermsTab({ terms, onChange }: { terms: Term[]; onChange: () => v
 
       <Modal open={editing !== null} title={editing === "new" ? "Tambah periode" : "Ubah periode"} onClose={() => setEditing(null)}>
         <form className="grid gap-3" onSubmit={save}>
-          <Input label="Tahun" type="number" min={2000} max={2100} required value={year} onChange={(event) => setYear(event.target.value)} />
+          <Input label="Tahun awal akademik" type="number" min={2000} max={2100} required value={year} onChange={(event) => setYear(event.target.value)} />
+          <p className="m-0 text-sm text-slate-600">{periodLabel(Number(year), type === "GENAP" ? "GENAP" : "GASAL")}</p>
           <Select label="Jenis" value={type} onChange={(event) => setType(event.target.value)}>
             <option value="GASAL">Gasal</option>
             <option value="GENAP">Genap</option>

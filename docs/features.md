@@ -16,17 +16,20 @@ Common: list endpoints accept `page` (default 1), `limit` (default 20, max 100) 
 - Grades and points: A 4.0, AB 3.5, B 3.0, BC 2.5, C 2.0, D 1.0, E 0.
 - Passed: C or higher. Mastered: B or higher. Weak: C or BC (passed). Failed: D or E.
 - A student adds, edits, deletes attempts: course, grade, academic year, term. One attempt per course per term.
+- A grade period must be between the student's entry period and the active period (422). A stored grade outside that range is flagged "Periksa periode" and never changed automatically; it still counts in IPK.
+- Periods are shown as "Gasal 2026/2027" and "Genap 2026/2027"; the stored year is the academic year.
+- When adding a grade, the period is suggested from the course's `semester` (odd = Gasal) and stays editable; a manual choice is not overwritten.
 - The latest attempt decides a course's status and counts in IPK.
 - IPS = sum(SKS × points) / sum(SKS) for one term. IPK = the same over the latest attempt of every course. Show 2 decimals; compare limits on the unrounded value.
 - Earned SKS = sum of SKS of passed courses.
-- Current semester = (activeYear − entryYear) × 2 + (activeTerm − entryTerm) + 1.
+- Current semester = (activeYear − entryYear) × 2 + (activeTerm − entryTerm) + 1, never below 0. Semester 0 is shown as "Belum mulai".
 - Weak courses may be retaken but never must be.
 
 ## F3. Eligibility and study map (P0)
 - SKS limit: semester 1 and 2 are always 20. From semester 3, use the latest IPS before the active term: < 2.50 → 18; 2.50 to < 3.00 → 20; 3.00 to < 3.50 → 22; ≥ 3.50 → 24; none → 20.
 - A course is eligible when all hold:
   1. Not already passed with B or higher.
-  2. Every prerequisite was passed (C or higher) in an earlier term. Taking it in the same term is not allowed. This overrides `min_grade=D` in the old data.
+  2. Every prerequisite was passed (C or higher) in any period up to and including the active one. D and E do not pass. This overrides `min_grade=D` in the old data.
   3. Gates:
 
 | Course | Rule |
@@ -100,12 +103,6 @@ The rules above describe the current code. Each item below replaces or extends t
 
 | Stage | Rule | Change |
 | --- | --- | --- |
-| 11 | F2, F4 | Periods are shown as "Gasal 2026/2027" and "Genap 2026/2027". The stored year is the academic year. |
-| 11 | F2 | A stored grade outside the allowed periods is flagged "Periksa periode" and is never changed automatically. |
-| 11 | F2 | A grade period must be between the student's entry period and the active period. |
-| 11 | F3 | A prerequisite is met by C or higher in any period up to and including the active one. D and E do not pass. |
-| 11 | F2 | A student whose entry period has not started sees "Belum mulai"; the semester is never below zero. |
-| 11 | F2 | Gasal/Genap is prefilled from the course's `semester` column (odd = Gasal) and stays editable; a manual choice is not overwritten. |
 | 12 | F5 | Schemes are revalidated (eligibility and SKS limit) when read. Schemes of inactive periods are read only. |
 | 12 | F3, F5 | A course may be taken together with its prerequisite in one scheme if the student ticks "izin dosen wali". The prerequisite must itself be eligible; removing it flags the dependent class. |
 | 15 | F2, F3 | Searching courses by code or name when adding a grade; search in Grades and Study Map. |

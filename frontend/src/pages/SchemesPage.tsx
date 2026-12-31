@@ -16,6 +16,7 @@ import {
   ConfirmModal,
 } from "../components/ui";
 import type { Paginated } from "../lib/pagination";
+import { periodLabel } from "../lib/period";
 import { schemeErrorMessage } from "../lib/schemeErrorMessage";
 
 type SchemeStatus = "OK" | "CONFLICT" | "OUTDATED";
@@ -330,7 +331,7 @@ export function SchemesPage() {
                   <div className="grid gap-2">
                     <h2 className="text-lg font-bold text-slate-900">{scheme.name}</h2>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm text-slate-600">{scheme.term.year} · {scheme.term.type === "GASAL" ? "Gasal" : "Genap"}</span>
+                      <span className="text-sm text-slate-600">{periodLabel(scheme.term.year, scheme.term.type)}</span>
                       <Badge tone={statusTone(scheme.status)}>{statusLabel(scheme.status)}</Badge>
                     </div>
                     {scheme.reason && <p className="text-sm text-red-700">{scheme.reason}</p>}

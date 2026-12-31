@@ -46,7 +46,27 @@ export function calculateCurrentSemester(
 ): number {
   const entryIndex = (entryTerm === "GASAL" ? 1 : 2);
   const activeIndex = (activeTerm === "GASAL" ? 1 : 2);
-  return (activeYear - entryYear) * 2 + (activeIndex - entryIndex) + 1;
+  // 0 berarti periode masuk belum dimulai.
+  return Math.max(0, (activeYear - entryYear) * 2 + (activeIndex - entryIndex) + 1);
+}
+
+export interface Period {
+  year: number;
+  type: TermType;
+}
+
+export type PeriodIssue = "BEFORE_ENTRY" | "AFTER_ACTIVE";
+
+/** Nilai sah hanya dari periode masuk sampai periode aktif. Batas yang tidak diketahui dilewati. */
+export function periodIssue(
+  year: number,
+  term: TermType,
+  entry: Period | null,
+  active: Period | null,
+): PeriodIssue | null {
+  if (entry && compareTerm(year, term, entry.year, entry.type) < 0) return "BEFORE_ENTRY";
+  if (active && compareTerm(year, term, active.year, active.type) > 0) return "AFTER_ACTIVE";
+  return null;
 }
 
 export function calculateSksLimit(currentSemester: number, latestIps: number | null): number {
@@ -88,13 +108,13 @@ export function prerequisiteAttempts(
   activeTerm: TermType,
 ): string[] {
   return prerequisiteIds.filter((prerequisiteId) => {
-    const earlier = attempts.filter(
+    const passed = attempts.filter(
       (attempt) =>
         attempt.courseId === prerequisiteId &&
         isPassed(attempt.grade) &&
-        compareTerm(attempt.year, attempt.term, activeYear, activeTerm) < 0,
+        compareTerm(attempt.year, attempt.term, activeYear, activeTerm) <= 0,
     );
-    return earlier.length === 0;
+    return passed.length === 0;
   });
 }
 
@@ -119,7 +139,7 @@ export function getEligibilityReasons(
   for (const prereqId of prerequisiteAttempts(attempts, prerequisiteIds, activeYear, activeTerm)) {
     const prerequisite = attempts.find((attempt) => attempt.courseId === prereqId);
     const name = courseNames?.get(prereqId) ?? prerequisite?.courseName ?? "Mata kuliah prasyarat";
-    reasons.push({ code: "PREREQUISITE", message: `${name} belum lulus pada periode sebelumnya.` });
+    reasons.push({ code: "PREREQUISITE", message: `${name} belum lulus sampai periode aktif.` });
   }
 
   if (course.courseName === "Kerja Praktik" || course.courseName === "Magang") {

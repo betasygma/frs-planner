@@ -1,6 +1,6 @@
 # Improvement Log: UI/UX FRS Planner
 
-Versi: 0.25 (grilling, brand, ikon, audit UI, design tokens; belum ada perubahan kode)
+Versi: 0.26 (Tahap 11: aturan periode)
 Basis: commit `be57f98`
 Acuan desain: `docs/ui-spec.md` versi 3.1 dan `docs/brand-guidelines.md`. `features.md` mengikat sebagai batas minimum.
 
@@ -8,7 +8,7 @@ Acuan desain: `docs/ui-spec.md` versi 3.1 dan `docs/brand-guidelines.md`. `featu
 
 **Proyek.** FRS Planner, <https://github.com/betasygma/frs-planner>. NestJS, Prisma, PostgreSQL di `backend/`; React 19, Vite, Tailwind 4 di `frontend/`. Aturan produk: `docs/features.md`. Spec UI: `docs/ui-spec.md` versi 3.1.
 
-**Posisi.** Tahap 1 sampai 10 selesai dan lolos uji (142 test unit, 14 e2e, uji manual). Commit `main` terakhir yang diperiksa: `38a3419`. **Berikutnya: Tahap 11.** Jawab dulu "Pertanyaan terbuka" yang menyangkut tahap tersebut.
+**Posisi.** Tahap 1 sampai 11 selesai di kode. Tahap 11: 149 test unit lolos; e2e dan uji manual menunggu pemilik. **Berikutnya: Tahap 12.** T3 baru diperlukan di Tahap 19. A13 dan A17 menunggu sumber resmi; data yang ada dipakai dulu.
 
 **Cara kerja yang diminta pemilik.**
 
@@ -301,6 +301,19 @@ Halaman utas sudah diaudit di 375px (Tahap 7). Daftar Diskusi dan halaman Admin 
 - Build baseline berhasil dengan dependensi yang dipasang lewat npm, bukan lockfile pnpm.
 
 ## Riwayat dan saran commit
+
+### 0.26: Tahap 11
+
+- Label "Gasal 2026/2027"; nilai hanya dari periode masuk sampai aktif (422); prasyarat menghitung periode aktif; "Belum mulai"; tanda "Periksa periode".
+- Form nilai: input tahun dan jenis diganti satu pilihan Periode, diisi otomatis dari semester mata kuliah.
+- Batasan yang diketahui:
+  - "Periksa periode" tidak menangkap nilai salah periode yang masih di dalam rentang.
+  - Nilai bertanda tetap dihitung di IPK, SKS lulus, dan status "Dikuasai", tetapi yang sesudah periode aktif tidak memenuhi prasyarat.
+  - Prasyarat menghitung periode aktif (K1), sedangkan IPS, batas SKS, dan syarat Tugas Akhir hanya periode sebelumnya.
+
+```bash
+git commit -m "feat: validate grade periods and show academic year labels"
+```
 
 ### 0.25: Design tokens
 
